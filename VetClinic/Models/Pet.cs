@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Identity;
 
 namespace VetClinic.Models
 {
@@ -32,5 +33,14 @@ namespace VetClinic.Models
         [StringLength(300)]
         [Display(Name = "Photo")]
         public string? PhotoPath { get; set; }
+
+        // ----- Relationships -----
+
+        // Every pet belongs to ONE owner (a user account from Identity).
+        // The Id of an Identity user is a string, e.g. "f7c96d4e-a6f4-..."
+        // IMPORTANT: this is set by the server from the logged-in user,
+        // never from the form (Week 4: over-posting).
+        public string OwnerId { get; set; } = "";
+        public IdentityUser? Owner { get; set; }
     }
 }

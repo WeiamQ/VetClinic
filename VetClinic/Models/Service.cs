@@ -3,6 +3,7 @@
 namespace VetClinic.Models
 {
     // Entity: a service offered by the clinic (examination, vaccination, grooming...)
+    // Form rules ([Required], [Range], error messages) will go in a ViewModel (Week 6, 2.6)
     public class Service
     {
         public int Id { get; set; }
@@ -16,5 +17,11 @@ namespace VetClinic.Models
 
         [Display(Name = "Price (TL)")]
         public decimal Price { get; set; }
+
+        // ----- Relationships -----
+
+        // The veterinarians who can give this service (many-to-many).
+        [Display(Name = "Veterinarians")]
+        public List<Veterinarian> Veterinarians { get; set; } = new();
     }
 }
