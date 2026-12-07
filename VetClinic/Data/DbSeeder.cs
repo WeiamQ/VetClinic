@@ -53,6 +53,13 @@ namespace VetClinic.Data
             {
                 await userManager.AddToRoleAsync(admin, AdminRole);
             }
+
+            // 4) New accounts get "Member" automatically (AppUserManager),
+            //    but the admin is not a pet owner, so remove it
+            if (await userManager.IsInRoleAsync(admin, MemberRole))
+            {
+                await userManager.RemoveFromRoleAsync(admin, MemberRole);
+            }
         }
     }
 }
