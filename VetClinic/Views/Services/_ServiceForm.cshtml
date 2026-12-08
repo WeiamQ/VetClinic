@@ -1,0 +1,23 @@
+﻿@model VetClinic.ViewModels.ServiceFormVM
+
+@* Shared form fields for Create and Edit (Week 3: one source of truth) *@
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="DurationMinutes" class="form-label"></label>
+    <input asp-for="DurationMinutes" class="form-control" />
+    <span asp-validation-for="DurationMinutes" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Price" class="form-label"></label>
+    <input asp-for="Price" class="form-control" />
+    <span asp-validation-for="Price" class="text-danger"></span>
+</div>

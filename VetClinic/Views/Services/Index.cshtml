@@ -1,0 +1,52 @@
+﻿@model List<VetClinic.Models.Service>
+@{
+    ViewData["Title"] = "Services";
+}
+
+<h1>Services</h1>
+
+@* Messages from TempData (written by the controller before RedirectToAction) *@
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">+ Add a new service</a>
+</p>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">There are no services yet.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Service Name</th>
+                <th>Duration</th>
+                <th>Price</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td>@s.Name</td>
+                    <td>@s.DurationMinutes min</td>
+                    <td>@s.Price.ToString("0.00") TL</td>
+                    <td class="text-end">
+                        <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@s.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
