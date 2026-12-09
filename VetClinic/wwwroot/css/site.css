@@ -1,31 +1,144 @@
+
+
+:root {
+    --vc-primary: #0f766e; /* deep teal  - main color */
+    --vc-primary-dark: #115e59; /* darker teal - hover, gradients */
+    --vc-accent: #f97360; /* warm coral - accent color */
+    --vc-accent-dark: #e0573f; /* darker coral - hover */
+    --vc-bg: #f4faf9; /* very light mint - page background */
+    --vc-text: #1f2a37; /* dark text */
+    /* Tell Bootstrap to use our main color for links */
+    --bs-primary: #0f766e;
+    --bs-primary-rgb: 15, 118, 110;
+    --bs-link-color-rgb: 15, 118, 110;
+    --bs-link-hover-color-rgb: 17, 94, 89;
+}
+
+/* ----- Page ----- */
 html {
-  font-size: 14px;
+    font-size: 14px;
+    position: relative;
+    min-height: 100%;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+    html {
+        font-size: 16px;
+    }
 }
 
 body {
-  margin-bottom: 60px;
+    margin-bottom: 60px;
+    background-color: var(--vc-bg);
+    color: var(--vc-text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+h1 {
+    color: var(--vc-primary-dark);
+    font-weight: 700;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+/* ----- Top navigation bar ----- */
+.vc-navbar {
+    background: linear-gradient(90deg, var(--vc-primary-dark), var(--vc-primary));
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+}
+
+    .vc-navbar .navbar-brand {
+        color: #fff !important;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .vc-navbar .nav-link,
+    .vc-navbar .btn-link {
+        color: rgba(255, 255, 255, 0.85) !important;
+    }
+
+        .vc-navbar .nav-link:hover,
+        .vc-navbar .btn-link:hover {
+            color: #fff !important;
+        }
+
+/* ----- Buttons ----- */
+.btn-primary {
+    --bs-btn-bg: var(--vc-primary);
+    --bs-btn-border-color: var(--vc-primary);
+    --bs-btn-hover-bg: var(--vc-primary-dark);
+    --bs-btn-hover-border-color: var(--vc-primary-dark);
+    --bs-btn-active-bg: var(--vc-primary-dark);
+    --bs-btn-active-border-color: var(--vc-primary-dark);
+}
+
+/* Our own button style: <a class="btn btn-accent"> */
+.btn-accent {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--vc-accent);
+    --bs-btn-border-color: var(--vc-accent);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--vc-accent-dark);
+    --bs-btn-hover-border-color: var(--vc-accent-dark);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--vc-accent-dark);
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus,
+.form-control:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(15, 118, 110, 0.45);
+}
+
+/* ----- Tables: white "card" look ----- */
+.table {
+    background-color: #fff;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* ----- Home page ----- */
+.vc-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 3rem 2rem;
+    border-radius: 1.25rem;
+    color: #fff;
+    background: linear-gradient(135deg, var(--vc-primary-dark), #14b8a6);
+}
+
+    .vc-hero h1 {
+        color: #fff;
+    }
+
+    .vc-hero .vc-paw {
+        position: absolute;
+        right: 2rem;
+        bottom: -1.5rem;
+        font-size: 9rem;
+        opacity: 0.15;
+    }
+
+.vc-feature {
+    height: 100%;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    background-color: #fff;
+    border-top: 4px solid var(--vc-accent);
+    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
+}
+
+    .vc-feature .vc-icon {
+        font-size: 2rem;
+    }
+
+/* ----- From the project template (Identity pages use these) ----- */
+.form-floating > .form-control-plaintext::placeholder,
+.form-floating > .form-control::placeholder {
+    color: var(--bs-secondary-color);
+    text-align: end;
+}
+
+.form-floating > .form-control-plaintext:focus::placeholder,
+.form-floating > .form-control:focus::placeholder {
+    text-align: start;
 }

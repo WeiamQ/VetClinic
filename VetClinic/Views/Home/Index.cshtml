@@ -1,8 +1,51 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+@* Hero section: the big colored box at the top *@
+<section class="vc-hero mb-5">
+    <span class="vc-paw">🐾</span>
+    <div class="col-lg-7">
+        <h1 class="display-5 mb-3">Caring for your pets, every step of the way</h1>
+        <p class="lead mb-4">
+            Book appointments with our veterinarians, follow your pets' vaccinations
+            and keep their health history in one place.
+        </p>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <p class="mb-0 fs-5">Welcome back, @User.Identity.Name! 👋</p>
+        }
+        else
+        {
+            <a class="btn btn-accent btn-lg me-2" asp-area="Identity" asp-page="/Account/Register">Create an account</a>
+            <a class="btn btn-outline-light btn-lg" asp-area="Identity" asp-page="/Account/Login">Login</a>
+        }
+    </div>
+</section>
+
+@* Three feature cards *@
+<h2 class="h4 mb-4 text-center">Why VetClinic?</h2>
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="vc-feature">
+            <div class="vc-icon mb-2">📅</div>
+            <h3 class="h5">Easy appointments</h3>
+            <p class="text-muted mb-0">Choose your pet, the service and an available veterinarian. We check the schedule for you.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="vc-feature">
+            <div class="vc-icon mb-2">💉</div>
+            <h3 class="h5">Vaccination tracking</h3>
+            <p class="text-muted mb-0">See the past vaccinations and the next doses of every pet, so you never miss one.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="vc-feature">
+            <div class="vc-icon mb-2">🩺</div>
+            <h3 class="h5">Expert veterinarians</h3>
+            <p class="text-muted mb-0">Small animals, exotic animals, surgery, dermatology and more.</p>
+        </div>
+    </div>
 </div>
