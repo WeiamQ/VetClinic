@@ -1,0 +1,46 @@
+﻿@model VetClinic.ViewModels.AvailabilityFormVM
+@{
+    var vet = (VetClinic.Models.Veterinarian)ViewData["Vet"]!;
+    ViewData["Title"] = "Add Availability";
+}
+
+<h1>Add Availability</h1>
+<p class="text-muted">Veterinarian: <strong>@vet.FullName</strong></p>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            @* Which vet: sent back with the form; the controller checks that it exists *@
+            <input type="hidden" asp-for="VeterinarianId" />
+
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Day" class="form-label"></label>
+                <select asp-for="Day" asp-items="Html.GetEnumSelectList<DayOfWeek>()" class="form-select">
+                    <option value="">-- Choose a day --</option>
+                </select>
+                <span asp-validation-for="Day" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="StartTime" class="form-label"></label>
+                <input asp-for="StartTime" class="form-control" />
+                <span asp-validation-for="StartTime" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="EndTime" class="form-label"></label>
+                <input asp-for="EndTime" class="form-control" />
+                <span asp-validation-for="EndTime" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a asp-action="Index" asp-route-vetId="@Model.VeterinarianId" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,52 @@
+﻿@model List<VetClinic.Models.Availability>
+@{
+    var vet = (VetClinic.Models.Veterinarian)ViewData["Vet"]!;
+    ViewData["Title"] = "Availability";
+}
+
+<h1>Availability of @vet.FullName</h1>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
+<p>
+    <a asp-action="Create" asp-route-vetId="@vet.Id" class="btn btn-primary">+ Add availability</a>
+    <a asp-controller="Veterinarians" asp-action="Index" class="btn btn-secondary">Back to veterinarians</a>
+</p>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">This veterinarian has no availability times yet, so no appointments can be booked.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Day</th>
+                <th>From</th>
+                <th>To</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in Model)
+            {
+                <tr>
+                    <td>@a.Day</td>
+                    <td>@a.StartTime.ToString("HH:mm")</td>
+                    <td>@a.EndTime.ToString("HH:mm")</td>
+                    <td class="text-end">
+                        @* Delete with POST + anti-forgery token; the browser asks for confirmation *@
+                        <form asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Delete this availability time?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
