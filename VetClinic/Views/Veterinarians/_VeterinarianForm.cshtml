@@ -1,0 +1,52 @@
+﻿@model VetClinic.ViewModels.VeterinarianFormVM
+@{
+    // Side data prepared by the controller (FillFormListsAsync)
+    var services = ViewData["Services"] as List<VetClinic.Models.Service> ?? new();
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="FullName" class="form-label"></label>
+    <input asp-for="FullName" class="form-control" />
+    <span asp-validation-for="FullName" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Specialty" class="form-label"></label>
+    <input asp-for="Specialty" class="form-control" placeholder="Example: Small animals, Surgery" />
+    <span asp-validation-for="Specialty" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Phone" class="form-label"></label>
+    <input asp-for="Phone" class="form-control" />
+    <span asp-validation-for="Phone" class="text-danger"></span>
+</div>
+
+@* Many-to-many: one checkbox per service. Every checked box sends SelectedServiceIds=<Id> *@
+<div class="mb-3">
+    <label class="form-label">Services</label>
+    @if (services.Count == 0)
+    {
+        <p class="text-muted">There are no services yet. Add services first.</p>
+    }
+    @foreach (var s in services)
+    {
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="service-@s.Id"
+                   name="SelectedServiceIds" value="@s.Id"
+                   checked="@Model.SelectedServiceIds.Contains(s.Id)" />
+            <label class="form-check-label" for="service-@s.Id">@s.Name</label>
+        </div>
+    }
+</div>
+
+<div class="mb-3">
+    <label asp-for="UserId" class="form-label"></label>
+    <select asp-for="UserId" asp-items="ViewBag.Users" class="form-select">
+        <option value="">-- No account --</option>
+    </select>
+    <span asp-validation-for="UserId" class="text-danger"></span>
+    <div class="form-text">The chosen account becomes a Veterinarian account.</div>
+</div>
