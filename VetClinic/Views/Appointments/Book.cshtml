@@ -1,0 +1,75 @@
+﻿@model VetClinic.ViewModels.BookAppointmentVM
+@using VetClinic.Models
+@{
+    ViewData["Title"] = "Book an Appointment";
+    var hours = ViewData["Hours"] as List<Availability> ?? new();
+}
+
+<h1>Book an Appointment</h1>
+
+<div class="row g-4">
+    <div class="col-md-7">
+        <form asp-action="Book" method="post">
+            @* Errors from AppointmentService (conflict, working hours...) appear here *@
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="PetId" class="form-label"></label>
+                <select asp-for="PetId" asp-items="ViewBag.Pets" class="form-select">
+                    <option value="">-- Choose your pet --</option>
+                </select>
+                <span asp-validation-for="PetId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ServiceId" class="form-label"></label>
+                <select asp-for="ServiceId" asp-items="ViewBag.ServicesList" class="form-select">
+                    <option value="">-- Choose a service --</option>
+                </select>
+                <span asp-validation-for="ServiceId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="VeterinarianId" class="form-label"></label>
+                <select asp-for="VeterinarianId" asp-items="ViewBag.Vets" class="form-select">
+                    <option value="">-- Choose a veterinarian --</option>
+                </select>
+                <span asp-validation-for="VeterinarianId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="StartTime" class="form-label"></label>
+                <input asp-for="StartTime" class="form-control" />
+                <span asp-validation-for="StartTime" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Book</button>
+            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+
+    @* Working hours of every veterinarian, grouped by vet  GroupBy) *@
+    <div class="col-md-5">
+        <div class="vc-feature">
+            <h2 class="h5 mb-3">🕒 Working hours</h2>
+            @if (hours.Count == 0)
+            {
+                <p class="text-muted mb-0">No working hours have been added yet.</p>
+            }
+            @foreach (var group in hours.GroupBy(h => h.Veterinarian!.FullName))
+            {
+                <p class="fw-bold mb-1">@group.Key</p>
+                <ul class="mb-3">
+                    @foreach (var h in group)
+                    {
+                        <li>@h.Day: @h.StartTime.ToString("HH:mm") - @h.EndTime.ToString("HH:mm")</li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

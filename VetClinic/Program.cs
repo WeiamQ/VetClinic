@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using VetClinic.Data;
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
+using VetClinic.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,6 +28,9 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     .AddRoles<IdentityRole>()   // enables roles: Admin, Veterinarian, Member
     .AddUserManager<AppUserManager>()   // our UserManager: new accounts get the Member role
     .AddEntityFrameworkStores<ApplicationDbContext>();
+
+// Business rules of appointments, shared by MVC, API and MCP 
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
