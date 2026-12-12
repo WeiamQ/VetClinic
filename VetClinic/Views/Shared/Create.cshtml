@@ -1,0 +1,45 @@
+﻿@model VetClinic.ViewModels.VaccinationFormVM
+@{
+    var pet = (VetClinic.Models.Pet)ViewData["Pet"]!;
+    ViewData["Title"] = "Add Vaccination";
+}
+
+<h1>Add Vaccination</h1>
+<p class="text-muted">Pet: <strong>@pet.Name</strong></p>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post">
+            @* The controller checks again that this pet belongs to the logged-in user *@
+            <input type="hidden" asp-for="PetId" />
+
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="VaccineName" class="form-label"></label>
+                <input asp-for="VaccineName" class="form-control" placeholder="Rabies, Mixed vaccine..." />
+                <span asp-validation-for="VaccineName" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="DateGiven" class="form-label"></label>
+                    <input asp-for="DateGiven" class="form-control" />
+                    <span asp-validation-for="DateGiven" class="text-danger"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="NextDoseDate" class="form-label"></label>
+                    <input asp-for="NextDoseDate" class="form-control" />
+                    <span asp-validation-for="NextDoseDate" class="text-danger"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a asp-action="Index" asp-route-petId="@Model.PetId" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

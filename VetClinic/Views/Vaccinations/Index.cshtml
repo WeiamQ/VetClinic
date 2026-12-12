@@ -1,0 +1,69 @@
+﻿@model List<VetClinic.Models.Vaccination>
+@{
+    var pet = (VetClinic.Models.Pet)ViewData["Pet"]!;
+    ViewData["Title"] = "Vaccinations";
+    var today = DateTime.Today;
+}
+
+<h1>💉 Vaccinations of @pet.Name</h1>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
+<p>
+    <a asp-action="Create" asp-route-petId="@pet.Id" class="btn btn-primary">+ Add vaccination</a>
+    <a asp-controller="Pets" asp-action="Index" class="btn btn-secondary">Back to my pets</a>
+</p>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">No vaccination records yet.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Vaccine</th>
+                <th>Date Given</th>
+                <th>Next Dose</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var v in Model)
+            {
+                <tr>
+                    <td>@v.VaccineName</td>
+                    <td>@v.DateGiven.ToString("dd-MMM-yyyy")</td>
+                    <td>
+                        @if (v.NextDoseDate is null)
+                        {
+                            <span class="text-muted">-</span>
+                        }
+                        else
+                        {
+                            @v.NextDoseDate.Value.ToString("dd-MMM-yyyy")
+                            @if (v.NextDoseDate.Value.Date >= today)
+                            {
+                                <span class="badge bg-success ms-1">upcoming</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger ms-1">overdue</span>
+                            }
+                        }
+                    </td>
+                    <td class="text-end">
+                        <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Delete this vaccination record?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

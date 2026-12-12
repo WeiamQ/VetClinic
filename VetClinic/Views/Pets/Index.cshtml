@@ -4,7 +4,7 @@
 }
 
 @functions {
-    // Small display helper (Week 3, 1.3.1): "3 years", "5 months"
+    // Small display helper : "3 years", "5 months"
     string AgeText(DateTime birthDate)
     {
         var today = DateTime.Today;
@@ -48,6 +48,7 @@ else
                         <strong>Age:</strong> @AgeText(p.BirthDate)<br />
                         <strong>Weight:</strong> @p.Weight.ToString("0.##") kg
                     </p>
+                    <a asp-controller="Vaccinations" asp-action="Index" asp-route-petId="@p.Id" class="btn btn-sm btn-accent">💉 Vaccinations</a>
                     <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
                     <a asp-action="Delete" asp-route-id="@p.Id" class="btn btn-sm btn-outline-danger">Delete</a>
                 </div>

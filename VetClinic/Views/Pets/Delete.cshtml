@@ -17,7 +17,7 @@
     <dd class="col-sm-9">@Model.Breed</dd>
 
     <dt class="col-sm-3">@Html.DisplayNameFor(m => m.BirthDate)</dt>
-    <dd class="col-sm-9">@Model.BirthDate.ToString("yyyy-MM-dd")</dd>
+    <dd class="col-sm-9">@Model.BirthDate.ToString("dd-MMM-yyyy")</dd>
 </dl>
 
 <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
