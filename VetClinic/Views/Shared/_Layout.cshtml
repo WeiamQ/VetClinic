@@ -23,7 +23,7 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
-                        @* Admin menu *@
+                                                @* Admin menu *@
                         @if (User.IsInRole(VetClinic.Data.DbSeeder.AdminRole))
                         {
                             <li class="nav-item">
@@ -31,6 +31,16 @@
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="Veterinarians" asp-action="Index">Veterinarians</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="ManageAppointments" asp-action="Index">Appointments</a>
+                            </li>
+                        }
+                        @* Veterinarian menu *@
+                        @if (User.IsInRole(VetClinic.Data.DbSeeder.VetRole))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="ManageAppointments" asp-action="Index">My Schedule</a>
                             </li>
                         }
                         @* Member (pet owner) menu *@
@@ -65,4 +75,3 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
-</html>

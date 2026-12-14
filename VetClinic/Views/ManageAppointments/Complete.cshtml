@@ -1,0 +1,38 @@
+﻿@model VetClinic.ViewModels.CompleteAppointmentVM
+@{
+    var a = (VetClinic.Models.Appointment)ViewData["Appointment"]!;
+    ViewData["Title"] = "Complete Appointment";
+}
+
+<h1>Complete Appointment</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Date &amp; Time</dt>
+    <dd class="col-sm-9">@a.StartTime.ToString("dd MMM yyyy HH:mm")</dd>
+
+    <dt class="col-sm-3">Pet</dt>
+    <dd class="col-sm-9">@a.Pet!.Name (@a.Pet.Species, @a.Pet.Breed)</dd>
+
+    <dt class="col-sm-3">Service</dt>
+    <dd class="col-sm-9">@a.Service!.Name</dd>
+</dl>
+
+<div class="row">
+    <div class="col-md-8">
+        <form asp-action="Complete" asp-route-id="@Model.Id" method="post">
+            <div class="mb-3">
+                <label asp-for="ExaminationNote" class="form-label"></label>
+                <textarea asp-for="ExaminationNote" class="form-control" rows="6"
+                          placeholder="Diagnosis, treatment, medicines, advice..."></textarea>
+                <span asp-validation-for="ExaminationNote" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Complete and save the note</button>
+            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

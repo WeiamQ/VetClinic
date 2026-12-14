@@ -105,5 +105,40 @@ namespace VetClinic.Services
 
             return BookingResult.Ok(appointment);
         }
+
+        // ---------- Status changes ----------
+
+        public Task<string?> ApproveAsync(int appointmentId)
+            => ChangeStatusAsync(appointmentId, AppointmentStatus.Pending, AppointmentStatus.Approved, null);
+
+        public Task<string?> RejectAsync(int appointmentId)
+            => ChangeStatusAsync(appointmentId, AppointmentStatus.Pending, AppointmentStatus.Rejected, null);
+
+        public Task<string?> CompleteAsync(int appointmentId, string? note)
+            => ChangeStatusAsync(appointmentId, AppointmentStatus.Approved, AppointmentStatus.Completed, note);
+
+        // One place for the rule: a status can change only from the allowed status
+        private async Task<string?> ChangeStatusAsync(int appointmentId, AppointmentStatus from,
+                                                      AppointmentStatus to, string? note)
+        {
+            var appointment = await _db.Appointments.FindAsync(appointmentId);
+            if (appointment is null)
+                return "Appointment not found.";
+
+            if (appointment.Status != from)
+                return $"Only a {from} appointment can become {to}. This appointment is {appointment.Status}.";
+
+            // A future appointment cannot be completed: the examination has not happened yet
+            if (to == AppointmentStatus.Completed && appointment.StartTime > DateTime.Now)
+                return "An appointment can be completed only after its start time.";
+
+            appointment.Status = to;
+
+            if (to == AppointmentStatus.Completed)
+                appointment.ExaminationNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+
+            await _db.SaveChangesAsync();
+            return null;   // null = success
+        }
     }
 }

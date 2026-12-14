@@ -19,5 +19,10 @@ namespace VetClinic.Services
     {
         // Creates a new appointment in the "Pending" status, or explains why it is not possible
         Task<BookingResult> CreateAsync(string ownerId, int petId, int serviceId, int veterinarianId, DateTime startTime);
+
+        // Status changes. They return null on success, or an error message.
+        Task<string?> ApproveAsync(int appointmentId);                       // Pending  -> Approved
+        Task<string?> RejectAsync(int appointmentId);                        // Pending  -> Rejected
+        Task<string?> CompleteAsync(int appointmentId, string? note);        // Approved -> Completed (+ note)
     }
 }
