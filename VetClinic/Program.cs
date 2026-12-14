@@ -29,6 +29,39 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     .AddUserManager<AppUserManager>()   // our UserManager: new accounts get the Member role
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
+// The login cookie: web pages are redirected to the Login page,
+// but the REST API (/api/...) must answer with a status code instead of an HTML page.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    // Not logged in
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;   // 401
+        }
+        else
+        {
+            context.Response.Redirect(context.RedirectUri);   // normal pages: go to Login
+        }
+        return Task.CompletedTask;
+    };
+
+    // Logged in, but the role is not allowed
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;   // 403
+        }
+        else
+        {
+            context.Response.Redirect(context.RedirectUri);   // normal pages: "Access denied"
+        }
+        return Task.CompletedTask;
+    };
+});
+
 // Business rules of appointments, shared by MVC, API and MCP 
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddControllersWithViews();
