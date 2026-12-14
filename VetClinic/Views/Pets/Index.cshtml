@@ -13,6 +13,20 @@
         if (months < 12) return $"{Math.Max(months, 0)} months";
         return $"{months / 12} years";
     }
+
+    // An icon for the species (the owner writes the species as free text)
+    string SpeciesIcon(string species)
+    {
+        var s = species.ToLower();
+        if (s.Contains("dog")) return "🐕";
+        if (s.Contains("cat")) return "🐈";
+        if (s.Contains("parrot") || s.Contains("bird")) return "🦜";
+        if (s.Contains("hamster")) return "🐹";
+        if (s.Contains("rabbit")) return "🐇";
+        if (s.Contains("turtle")) return "🐢";
+        if (s.Contains("fish")) return "🐟";
+        return "🐾";
+    }
 }
 
 <h1>My Pets</h1>
@@ -26,22 +40,27 @@
     <div class="alert alert-danger">@error</div>
 }
 
-<p>
-    <a asp-action="Create" class="btn btn-primary">+ Add a pet</a>
-</p>
-
 @if (Model.Count == 0)
 {
-    <p class="text-muted">You have not added any pets yet.</p>
+    <div class="vc-empty">
+        <div class="vc-empty-icon">🐾</div>
+        <h2 class="h5 fw-bold">You have not added any pets yet</h2>
+        <p class="text-muted">Add your pet to follow its vaccinations and book appointments.</p>
+        <a asp-action="Create" class="btn btn-primary">Add your first pet</a>
+    </div>
 }
 else
 {
+    <p>
+        <a asp-action="Create" class="btn btn-primary">+ Add a pet</a>
+    </p>
+
     <div class="row g-4">
         @foreach (var p in Model)
         {
             <div class="col-sm-6 col-lg-4">
                 <div class="vc-feature">
-                    <div class="vc-icon mb-2">🐾</div>
+                    <div class="vc-icon mb-2">@SpeciesIcon(p.Species)</div>
                     <h3 class="h5 mb-1">@p.Name</h3>
                     <p class="text-muted mb-3">@p.Species · @p.Breed</p>
                     <p class="mb-3">

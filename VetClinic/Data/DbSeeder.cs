@@ -79,11 +79,13 @@ namespace VetClinic.Data
             // ----- Services (only the missing ones, checked by name) -----
             var services = new[]
             {
-                new Service { Name = "Examination",     DurationMinutes = 30,  Price = 500 },
-                new Service { Name = "Vaccination",     DurationMinutes = 15,  Price = 350 },
-                new Service { Name = "Dental Cleaning", DurationMinutes = 45,  Price = 900 },
-                new Service { Name = "Surgery",         DurationMinutes = 120, Price = 5000 },
-                new Service { Name = "Grooming",        DurationMinutes = 60,  Price = 600 }
+                new Service { Name = "Examination",     DurationMinutes = 30,  Price = 500 },   // الكشف العام
+                new Service { Name = "Vaccination",     DurationMinutes = 15,  Price = 350 },   // التطعيم
+                new Service { Name = "Dental Cleaning", DurationMinutes = 45,  Price = 900 },   // تنظيف الأسنان
+                new Service { Name = "Surgery",         DurationMinutes = 120, Price = 5000 },  // العمليات الجراحية
+                new Service { Name = "Grooming",        DurationMinutes = 60,  Price = 600 },   // العناية والتجميل
+                new Service { Name = "X-Ray",           DurationMinutes = 30,  Price = 600 },   // الأشعة السينية
+                new Service { Name = "Eye Examination", DurationMinutes = 15,  Price = 400 }    // فحص العيون (common in cats)
             };
 
             foreach (var service in services)
@@ -97,8 +99,8 @@ namespace VetClinic.Data
 
             // ----- Veterinarians (password: vet123) -----
             await AddVetAsync(db, userManager,
-                "Memi Ahmed", "Small animals", "memi@vetclinic.com",
-                new[] { "Examination", "Vaccination" },
+                "Memi Ahmed", "Small animals, Ophthalmology", "memi@vetclinic.com",
+                new[] { "Examination", "Vaccination", "Eye Examination" },
                 new[] { DayOfWeek.Monday, DayOfWeek.Wednesday }, 9, 17);
 
             await AddVetAsync(db, userManager,
@@ -110,6 +112,20 @@ namespace VetClinic.Data
                 "Layla Mohammed", "Surgery, Dermatology", "layla@vetclinic.com",
                 new[] { "Surgery", "Dental Cleaning", "Examination" },
                 new[] { DayOfWeek.Monday, DayOfWeek.Friday, DayOfWeek.Saturday }, 9, 15);
+
+            // Omer works DIFFERENT hours on each day, so we give every day its own times
+            await AddVetAsync(db, userManager,
+                "Omer Salah", "Radiology", "omer@vetclinic.com",
+                new[] { "X-Ray", "Examination" },
+                new[]
+                {
+                    (DayOfWeek.Sunday,    new TimeOnly(12, 0), new TimeOnly(16, 30)),
+                    (DayOfWeek.Wednesday, new TimeOnly(9, 0),  new TimeOnly(17, 0))
+                });
+
+            // Memi already exists in older databases, so AddVetAsync skips her.
+            // This adds the new service to her if it is missing.
+            await AddServiceToVetAsync(db, "Memi Ahmed", "Eye Examination");
 
             // ----- Pet owners (password: abc123), each with MORE than one pet -----
             var today = DateTime.Today;
@@ -147,10 +163,24 @@ namespace VetClinic.Data
             await db.SaveChangesAsync();
         }
 
-        // Adds ONE veterinarian (with a login account) if a vet with this name does not exist yet
-        private static async Task AddVetAsync(ApplicationDbContext db, UserManager<IdentityUser> userManager,
+        // SHORT version: the SAME hours on every working day (e.g. Mon + Wed, 9 to 17).
+        // It builds the list of (day, from, to) and calls the full version below.
+        private static Task AddVetAsync(ApplicationDbContext db, UserManager<IdentityUser> userManager,
             string fullName, string specialty, string email,
             string[] serviceNames, DayOfWeek[] days, int fromHour, int toHour)
+        {
+            var hours = days
+                .Select(d => (d, new TimeOnly(fromHour, 0), new TimeOnly(toHour, 0)))
+                .ToArray();
+
+            return AddVetAsync(db, userManager, fullName, specialty, email, serviceNames, hours);
+        }
+
+        // FULL version: every day has its own start and end time.
+        // Adds ONE veterinarian (with a login account) if a vet with this name does not exist yet.
+        private static async Task AddVetAsync(ApplicationDbContext db, UserManager<IdentityUser> userManager,
+            string fullName, string specialty, string email,
+            string[] serviceNames, (DayOfWeek Day, TimeOnly From, TimeOnly To)[] hours)
         {
             if (await db.Veterinarians.AnyAsync(v => v.FullName == fullName))
             {
@@ -179,17 +209,34 @@ namespace VetClinic.Data
             };
             db.Veterinarians.Add(vet);
 
-            foreach (var day in days)
+            foreach (var h in hours)
             {
                 db.Availabilities.Add(new Availability
                 {
                     Veterinarian = vet,
-                    Day = day,
-                    StartTime = new TimeOnly(fromHour, 0),
-                    EndTime = new TimeOnly(toHour, 0)
+                    Day = h.Day,
+                    StartTime = h.From,
+                    EndTime = h.To
                 });
             }
 
+            await db.SaveChangesAsync();
+        }
+
+        // Gives an EXISTING vet a service, only if the vet does not give it yet
+        private static async Task AddServiceToVetAsync(ApplicationDbContext db, string vetName, string serviceName)
+        {
+            var vet = await db.Veterinarians
+                .Include(v => v.Services)
+                .FirstOrDefaultAsync(v => v.FullName == vetName);
+            var service = await db.Services.FirstOrDefaultAsync(s => s.Name == serviceName);
+
+            if (vet is null || service is null || vet.Services.Any(s => s.Id == service.Id))
+            {
+                return;   // nothing to do
+            }
+
+            vet.Services.Add(service);   // many-to-many: EF adds a row to the join table
             await db.SaveChangesAsync();
         }
 

@@ -1,5 +1,3 @@
-
-
 :root {
     --vc-primary: #0f766e; /* deep teal  - main color */
     --vc-primary-dark: #115e59; /* darker teal - hover, gradients */
@@ -96,7 +94,7 @@ h1 {
     box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
 }
 
-/* ----- Home page ----- */
+/* ----- Home page: hero ----- */
 .vc-hero {
     position: relative;
     overflow: hidden;
@@ -118,6 +116,7 @@ h1 {
         opacity: 0.15;
     }
 
+/* White card with a coral line on top (used in many pages) */
 .vc-feature {
     height: 100%;
     padding: 1.5rem;
@@ -130,6 +129,228 @@ h1 {
     .vc-feature .vc-icon {
         font-size: 2rem;
     }
+
+/* ----- Section titles ----- */
+.vc-section-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--vc-primary-dark);
+    margin-bottom: 1.25rem;
+}
+
+    /* small coral line under the title */
+    .vc-section-title::after {
+        content: "";
+        display: block;
+        width: 48px;
+        height: 4px;
+        margin-top: 0.4rem;
+        border-radius: 2px;
+        background-color: var(--vc-accent);
+    }
+
+/* ----- Home page: number cards (dashboards) ----- */
+.vc-stat {
+    display: block;
+    height: 100%;
+    padding: 1.25rem 1.5rem;
+    border-radius: 1rem;
+    background-color: #fff;
+    color: var(--vc-text);
+    text-decoration: none;
+    border-left: 5px solid var(--vc-primary);
+    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+a.vc-stat:hover {
+    color: var(--vc-text);
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+}
+
+.vc-stat-accent {
+    border-left-color: var(--vc-accent);
+}
+
+.vc-stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--vc-primary-dark);
+    line-height: 1.1;
+}
+
+.vc-stat-label {
+    color: #6b7280;
+}
+
+.vc-today-item {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #eef2f2;
+}
+
+    .vc-today-item:last-child {
+        border-bottom: none;
+    }
+
+/* ----- Home page: service cards ----- */
+.vc-service {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1.25rem;
+    border-radius: 1rem;
+    background-color: #fff;
+    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+    .vc-service:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+    }
+
+    .vc-service .vc-icon {
+        font-size: 2rem;
+    }
+
+.vc-price {
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    font-weight: 700;
+    color: #fff;
+    background-color: var(--vc-accent);
+}
+
+/* ----- Home page: veterinarian cards ----- */
+.vc-vet {
+    height: 100%;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    text-align: center;
+    background-color: #fff;
+    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* the round circle with the initials, e.g. "MA" */
+.vc-avatar {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, var(--vc-primary), #14b8a6);
+}
+
+/* small rounded label for a service */
+.vc-chip {
+    display: inline-block;
+    margin: 0.15rem;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    color: var(--vc-primary-dark);
+    background-color: #ccfbf1;
+}
+
+/* ----- Home page: "How does it work?" steps ----- */
+.vc-step {
+    height: 100%;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    text-align: center;
+    background-color: #fff;
+    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
+}
+
+.vc-step-number {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 0.75rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #fff;
+    background-color: var(--vc-accent);
+}
+
+/* ----- Empty states: "You have no ... yet" ----- */
+.vc-empty {
+    max-width: 560px;
+    margin: 2rem auto;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    border-radius: 1rem;
+    background-color: #fff;
+    border: 2px dashed #99e0d4;
+}
+
+.vc-empty-icon {
+    font-size: 3rem;
+    margin-bottom: 0.5rem;
+}
+
+/* ----- Appointment cards (My Appointments) ----- */
+.vc-appt {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+    padding: 1rem 1.25rem;
+    border-radius: 1rem;
+    background-color: #fff;
+    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* the small calendar box */
+.vc-date {
+    min-width: 80px;
+    padding: 0.5rem;
+    border-radius: 0.75rem;
+    text-align: center;
+    color: #fff;
+    background: linear-gradient(135deg, var(--vc-primary), #14b8a6);
+}
+
+.vc-date-day {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.vc-date-month {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+
+.vc-date-time {
+    margin-top: 0.3rem;
+    padding-top: 0.3rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-top: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+/* past appointments look calmer (gray calendar box) */
+.vc-appt-past .vc-date {
+    background: #9ca3af;
+}
+
+/* the vet's examination note */
+.vc-note {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    border-radius: 0.5rem;
+    border-left: 3px solid var(--vc-primary);
+    background-color: #f0fdfa;
+}
 
 /* ----- From the project template (Identity pages use these) ----- */
 .form-floating > .form-control-plaintext::placeholder,

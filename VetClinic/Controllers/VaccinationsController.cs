@@ -94,7 +94,68 @@ namespace VetClinic.Controllers
             TempData["Message"] = $"{vaccination.VaccineName} was added.";
             return RedirectToAction(nameof(Index), new { petId = pet.Id });
         }
+        // GET /Vaccinations/Edit/7
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var vaccination = await FindMyVaccinationAsync(id);
+            if (vaccination is null)
+            {
+                return NotFound();
+            }
 
+            ViewData["Pet"] = vaccination.Pet;
+            return View(new VaccinationFormVM
+            {
+                Id = vaccination.Id,
+                PetId = vaccination.PetId,
+                VaccineName = vaccination.VaccineName,
+                DateGiven = vaccination.DateGiven,
+                NextDoseDate = vaccination.NextDoseDate
+            });
+        }
+
+        // POST /Vaccinations/Edit/7
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, VaccinationFormVM form)
+        {
+            form.Id = id;
+
+            // The owner is checked through the pet, AGAIN on POST (IDOR)
+            var vaccination = await FindMyVaccinationAsync(id);
+            if (vaccination is null)
+            {
+                return NotFound();
+            }
+
+            // The pet cannot be changed from the form: always the vaccination's own pet
+            form.PetId = vaccination.PetId;
+
+            if (!ModelState.IsValid)
+            {
+                ViewData["Pet"] = vaccination.Pet;
+                return View(form);
+            }
+
+            vaccination.VaccineName = form.VaccineName!.Trim();
+            vaccination.DateGiven = form.DateGiven!.Value.Date;
+            vaccination.NextDoseDate = form.NextDoseDate?.Date;
+
+            await _db.SaveChangesAsync();   // UPDATE (change tracking, no _db.Update())
+
+            TempData["Message"] = $"{vaccination.VaccineName} was updated.";
+            return RedirectToAction(nameof(Index), new { petId = vaccination.PetId });
+        }
+
+        // IDOR protection: a vaccination ONLY if its pet belongs to the logged-in user
+        private async Task<Vaccination?> FindMyVaccinationAsync(int id)
+        {
+            var userId = CurrentUserId;
+            return await _db.Vaccinations
+                .Include(v => v.Pet)
+                .FirstOrDefaultAsync(v => v.Id == id && v.Pet!.OwnerId == userId);
+        }
         // POST /Vaccinations/Delete/7
         [HttpPost]
         [ValidateAntiForgeryToken]

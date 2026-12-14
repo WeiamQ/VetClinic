@@ -170,5 +170,25 @@ namespace VetClinic.Controllers
 
             return RedirectToAction(nameof(Index));
         }
+
+        // POST /ManageAppointments/Delete/5
+        // Only the ADMIN can delete an appointment record (veterinarians cannot).
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = DbSeeder.AdminRole)]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var appointment = await _db.Appointments.FindAsync(id);
+            if (appointment is null)
+            {
+                return NotFound();
+            }
+
+            _db.Appointments.Remove(appointment);
+            await _db.SaveChangesAsync();   // DELETE
+
+            TempData["Message"] = "The appointment was deleted.";
+            return RedirectToAction(nameof(Index));
+        }
     }
 }

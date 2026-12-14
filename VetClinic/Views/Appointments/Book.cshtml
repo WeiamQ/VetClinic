@@ -2,6 +2,7 @@
 @using VetClinic.Models
 @{
     ViewData["Title"] = "Book an Appointment";
+    var vets = ViewData["VetList"] as List<Veterinarian> ?? new();
     var hours = ViewData["Hours"] as List<Availability> ?? new();
 }
 
@@ -31,9 +32,17 @@
 
             <div class="mb-3">
                 <label asp-for="VeterinarianId" class="form-label"></label>
-                <select asp-for="VeterinarianId" asp-items="ViewBag.Vets" class="form-select">
+                <select asp-for="VeterinarianId" class="form-select">
                     <option value="">-- Choose a veterinarian --</option>
+                    @foreach (var v in vets)
+                    {
+                        @* data-services = the ids of the services this vet gives, e.g. "1,2" *@
+                        <option value="@v.Id" data-services="@string.Join(",", v.Services.Select(s => s.Id))">
+                            @v.FullName (@string.Join(", ", v.Services.Select(s => s.Name)))
+                        </option>
+                    }
                 </select>
+                <div id="vetHint" class="form-text"></div>
                 <span asp-validation-for="VeterinarianId" class="text-danger"></span>
             </div>
 
@@ -48,7 +57,7 @@
         </form>
     </div>
 
-    @* Working hours of every veterinarian, grouped by vet  GroupBy) *@
+    @* Working hours of every veterinarian *@
     <div class="col-md-5">
         <div class="vc-feature">
             <h2 class="h5 mb-3">🕒 Working hours</h2>
@@ -56,15 +65,24 @@
             {
                 <p class="text-muted mb-0">No working hours have been added yet.</p>
             }
-            @foreach (var group in hours.GroupBy(h => h.Veterinarian!.FullName))
+            @foreach (var v in vets)
             {
-                <p class="fw-bold mb-1">@group.Key</p>
-                <ul class="mb-3">
-                    @foreach (var h in group)
-                    {
-                        <li>@h.Day: @h.StartTime.ToString("HH:mm") - @h.EndTime.ToString("HH:mm")</li>
-                    }
-                </ul>
+                var vetHours = hours.Where(h => h.VeterinarianId == v.Id).ToList();
+                if (vetHours.Count == 0)
+                {
+                    continue;   // a vet without working hours is not shown here
+                }
+
+                <div class="vet-hours" data-services="@string.Join(",", v.Services.Select(s => s.Id))">
+                    <p class="fw-bold mb-0">@v.FullName</p>
+                    <p class="small text-muted mb-1">@v.Specialty</p>
+                    <ul class="mb-3">
+                        @foreach (var h in vetHours)
+                        {
+                            <li>@h.Day: @h.StartTime.ToString("HH:mm") - @h.EndTime.ToString("HH:mm")</li>
+                        }
+                    </ul>
+                </div>
             }
         </div>
     </div>
@@ -72,4 +90,56 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // jQuery: show only the veterinarians who give the chosen service
+        $(function () {
+            var $service = $('#ServiceId');
+            var $vet = $('#VeterinarianId');
+            var $hint = $('#vetHint');
+
+            // Does this element give the chosen service?
+            function givesService($element, serviceId) {
+                if (!serviceId) {
+                    return true;   // no service chosen -> show everyone
+                }
+                var ids = ($element.attr('data-services') || '').split(',');
+                return ids.indexOf(serviceId) !== -1;
+            }
+
+            function filterVets() {
+                var serviceId = $service.val();
+                var count = 0;
+
+                // 1) the options of the veterinarian drop-down
+                $vet.find('option').each(function () {
+                    var $option = $(this);
+                    if ($option.val() === '') {
+                        return;   // keep "-- Choose a veterinarian --"
+                    }
+                    var ok = givesService($option, serviceId);
+                    $option.prop('hidden', !ok).prop('disabled', !ok);
+                    if (ok) {
+                        count++;
+                    }
+                });
+
+                // If the selected vet is now hidden, clear the selection
+                if ($vet.find('option:selected').prop('disabled')) {
+                    $vet.val('');
+                }
+
+                // 2) the working hours card
+                $('.vet-hours').each(function () {
+                    $(this).toggle(givesService($(this), serviceId));
+                });
+
+                // 3) a small hint under the drop-down
+                $hint.text(serviceId ? count + ' veterinarian(s) give this service.' : '');
+            }
+
+            $service.on('change', filterVets);   // every time the service changes
+            filterVets();                        // and once when the page opens
+        });
+    </script>
 }

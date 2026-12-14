@@ -1,0 +1,59 @@
+﻿@model VetClinic.Models.Appointment
+@using VetClinic.Models
+
+@* ONE appointment as a card. Used twice in Index: "Upcoming" and "History". *@
+
+@functions {
+    // A color for every status (small display helper)
+    string BadgeClass(AppointmentStatus status) => status switch
+    {
+        AppointmentStatus.Pending => "bg-warning text-dark",
+        AppointmentStatus.Approved => "bg-success",
+        AppointmentStatus.Rejected => "bg-danger",
+        AppointmentStatus.Completed => "bg-info text-dark",
+        _ => "bg-secondary"   // Cancelled
+    };
+}
+
+@{
+    var a = Model;
+    bool isFuture = a.StartTime > DateTime.Now;
+    bool canCancel = isFuture
+        && (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved);
+}
+
+<div class="vc-appt @(isFuture ? "" : "vc-appt-past")">
+    @* The small calendar box on the left *@
+    <div class="vc-date">
+        <div class="vc-date-day">@a.StartTime.ToString("dd")</div>
+        <div class="vc-date-month">@a.StartTime.ToString("MMM yyyy")</div>
+        <div class="vc-date-time">@a.StartTime.ToString("HH:mm")</div>
+    </div>
+
+    <div class="flex-grow-1">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <h3 class="h6 fw-bold mb-1">@a.Pet!.Name · @a.Service!.Name</h3>
+            <span class="badge @BadgeClass(a.Status)">@a.Status</span>
+        </div>
+
+        <p class="small text-muted mb-2">
+            🩺 Dr. @a.Veterinarian!.FullName
+            · ⏱ @a.DurationMinutes min
+            · 💰 @a.Price.ToString("0.00") TL
+            · @a.StartTime.ToString("dddd")
+        </p>
+
+        @if (!string.IsNullOrEmpty(a.ExaminationNote))
+        {
+            <div class="vc-note mb-2">📝 <strong>Vet's note:</strong> @a.ExaminationNote</div>
+        }
+
+        @if (canCancel)
+        {
+            <form asp-action="Cancel" asp-route-id="@a.Id" method="post" class="d-inline"
+                  onsubmit="return confirm('Cancel this appointment?');">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+            </form>
+        }
+    </div>
+</div>

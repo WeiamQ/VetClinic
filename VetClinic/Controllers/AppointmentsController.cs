@@ -111,7 +111,7 @@ namespace VetClinic.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Drop-down lists and the working hours table for the booking form
+        // Drop-down lists and the working hours for the booking form
         private async Task FillBookingListsAsync()
         {
             var userId = CurrentUserId;
@@ -127,19 +127,16 @@ namespace VetClinic.Controllers
                 services.Select(s => new { s.Id, Text = $"{s.Name} - {s.DurationMinutes} min - {s.Price:0.00} TL" }),
                 "Id", "Text");
 
-            var vets = await _db.Veterinarians
+            // ⭐ NEW: the vets as a LIST (not a SelectList),
+            //    because each <option> needs an extra data-services attribute for jQuery
+            ViewData["VetList"] = await _db.Veterinarians
                 .Include(v => v.Services)
                 .OrderBy(v => v.FullName)
                 .ToListAsync();
-            ViewData["Vets"] = new SelectList(
-                vets.Select(v => new { v.Id, Text = $"{v.FullName} ({string.Join(", ", v.Services.Select(s => s.Name))})" }),
-                "Id", "Text");
 
             // Working hours, so the member can choose a good time
             ViewData["Hours"] = await _db.Availabilities
-                .Include(a => a.Veterinarian)
-                .OrderBy(a => a.Veterinarian!.FullName)
-                .ThenBy(a => a.Day)
+                .OrderBy(a => a.Day)
                 .ThenBy(a => a.StartTime)
                 .ToListAsync();
         }

@@ -103,6 +103,15 @@ else
                                 <span class="small text-muted">After the visit</span>
                             }
                         }
+
+                        @* Only the admin can delete an appointment record *@
+                        @if (isAdmin)
+                        {
+                            <form asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Delete this appointment permanently?');">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Delete">🗑</button>
+                            </form>
+                        }
                     </td>
                 </tr>
             }

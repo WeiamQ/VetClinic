@@ -1,51 +1,272 @@
-﻿@{
+﻿@model VetClinic.ViewModels.HomeVM
+@using VetClinic.Data
+@using VetClinic.Models
+@{
     ViewData["Title"] = "Home";
+    bool isLoggedIn = User.Identity?.IsAuthenticated == true;
+    bool isAdmin = User.IsInRole(DbSeeder.AdminRole);
+    bool isVet = User.IsInRole(DbSeeder.VetRole);
+    bool isMember = User.IsInRole(DbSeeder.MemberRole);
 }
 
-@* Hero section: the big colored box at the top *@
+@functions {
+    // An icon and a short description for every service (by name)
+    (string Icon, string Text) Describe(string name) => name switch
+    {
+        "Examination" => ("🩺", "A full health check: temperature, heart, eyes, ears and skin."),
+        "Vaccination" => ("💉", "Vaccines that protect your pet from serious diseases."),
+        "Dental Cleaning" => ("🦷", "Removing tartar to keep teeth and gums healthy."),
+        "Surgery" => ("🏥", "Operations done safely by our surgery team."),
+        "Grooming" => ("✂️", "Bath, hair cut and nail trim, so your pet feels fresh."),
+        "X-Ray" => ("🩻", "Pictures of bones, chest and belly to find what is hidden."),
+        "Eye Examination" => ("👁️", "Eye infections, tearing and discharge — common in cats."),
+        _ => ("🐾", "Professional care for your pet.")
+    };
+
+    // "Memi Ahmed" -> "MA"
+    string Initials(string fullName) =>
+        string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0]));
+}
+
+@* ===================== HERO ===================== *@
 <section class="vc-hero mb-5">
     <span class="vc-paw">🐾</span>
     <div class="col-lg-7">
-        <h1 class="display-5 mb-3">Caring for your pets, every step of the way</h1>
-        <p class="lead mb-4">
-            Book appointments with our veterinarians, follow your pets' vaccinations
-            and keep their health history in one place.
-        </p>
-
-        @if (User.Identity?.IsAuthenticated == true)
+        @if (!isLoggedIn)
         {
-            <p class="mb-0 fs-5">Welcome back, @User.Identity.Name! 👋</p>
+            <h1 class="display-5 mb-3">Caring for your pets, every step of the way</h1>
+            <p class="lead mb-4">
+                VetClinic is a friendly veterinary clinic for cats, dogs, birds and exotic pets.
+                Book an appointment online, follow your pets' vaccinations and keep their health history in one place.
+            </p>
+            <a class="btn btn-accent btn-lg me-2" asp-area="Identity" asp-page="/Account/Register">Create an account</a>
+            <a class="btn btn-outline-light btn-lg" asp-area="Identity" asp-page="/Account/Login">Login</a>
+        }
+        else if (isAdmin)
+        {
+            <h1 class="display-6 mb-2">Welcome, Admin 👋</h1>
+            <p class="lead mb-0">Here is how the clinic is doing today.</p>
+        }
+        else if (isVet)
+        {
+            <h1 class="display-6 mb-2">Good day, Dr. @(Model.VetName ?? User.Identity!.Name) 👋</h1>
+            <p class="lead mb-4">Your schedule for today is below.</p>
+            <a class="btn btn-accent btn-lg" asp-controller="ManageAppointments" asp-action="Index">Open my schedule</a>
         }
         else
         {
-            <a class="btn btn-accent btn-lg me-2" asp-area="Identity" asp-page="/Account/Register">Create an account</a>
-            <a class="btn btn-outline-light btn-lg" asp-area="Identity" asp-page="/Account/Login">Login</a>
+            <h1 class="display-6 mb-2">Welcome back! 👋</h1>
+            <p class="lead mb-4">@User.Identity!.Name</p>
+            <a class="btn btn-accent btn-lg me-2" asp-controller="Appointments" asp-action="Book">Book an appointment</a>
+            <a class="btn btn-outline-light btn-lg" asp-controller="Pets" asp-action="Index">My pets</a>
         }
     </div>
 </section>
 
-@* Three feature cards *@
-<h2 class="h4 mb-4 text-center">Why VetClinic?</h2>
-<div class="row g-4 mb-4">
-    <div class="col-md-4">
-        <div class="vc-feature">
-            <div class="vc-icon mb-2">📅</div>
-            <h3 class="h5">Easy appointments</h3>
-            <p class="text-muted mb-0">Choose your pet, the service and an available veterinarian. We check the schedule for you.</p>
+@* ===================== ADMIN DASHBOARD ===================== *@
+@if (isAdmin)
+{
+    <div class="row g-4 mb-5">
+        <div class="col-6 col-lg-3">
+            <a class="vc-stat" asp-controller="Veterinarians" asp-action="Index">
+                <div class="vc-stat-number">@Model.VetCount</div>
+                <div class="vc-stat-label">🩺 Veterinarians</div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="vc-stat">
+                <div class="vc-stat-number">@Model.MemberCount</div>
+                <div class="vc-stat-label">🐾 Pet owners</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a class="vc-stat" asp-controller="ManageAppointments" asp-action="Index" asp-route-status="@AppointmentStatus.Pending">
+                <div class="vc-stat-number">@Model.AppointmentCount</div>
+                <div class="vc-stat-label">📅 Appointments (@Model.PendingCount pending)</div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="vc-stat vc-stat-accent">
+                <div class="vc-stat-number">@Model.Revenue.ToString("0.00")</div>
+                <div class="vc-stat-label">💰 Revenue (TL, completed)</div>
+            </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="vc-feature">
-            <div class="vc-icon mb-2">💉</div>
-            <h3 class="h5">Vaccination tracking</h3>
-            <p class="text-muted mb-0">See the past vaccinations and the next doses of every pet, so you never miss one.</p>
+}
+
+@* ===================== VETERINARIAN DASHBOARD ===================== *@
+@if (isVet)
+{
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="vc-stat mb-3">
+                <div class="vc-stat-number">@Model.TodayAppointments.Count</div>
+                <div class="vc-stat-label">📅 Appointments today</div>
+            </div>
+            <a class="vc-stat vc-stat-accent" asp-controller="ManageAppointments" asp-action="Index" asp-route-status="@AppointmentStatus.Pending">
+                <div class="vc-stat-number">@Model.PendingCount</div>
+                <div class="vc-stat-label">⏳ Waiting for your approval</div>
+            </a>
+        </div>
+        <div class="col-md-8">
+            <div class="vc-feature">
+                <h2 class="h5 mb-3">Today — @DateTime.Today.ToString("dddd, dd MMM yyyy")</h2>
+                @if (Model.TodayAppointments.Count == 0)
+                {
+                    <p class="text-muted mb-0">No appointments today. Enjoy your day! ☕</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var a in Model.TodayAppointments)
+                        {
+                            <li class="vc-today-item">
+                                <strong>@a.StartTime.ToString("HH:mm")</strong>
+                                — @a.Pet!.Name <span class="text-muted">(@a.Pet.Species)</span>
+                                · @a.Service!.Name
+                                <span class="badge bg-secondary ms-1">@a.Status</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="vc-feature">
-            <div class="vc-icon mb-2">🩺</div>
-            <h3 class="h5">Expert veterinarians</h3>
-            <p class="text-muted mb-0">Small animals, exotic animals, surgery, dermatology and more.</p>
+}
+
+@* ===================== MEMBER DASHBOARD ===================== *@
+@if (isMember)
+{
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <a class="vc-stat" asp-controller="Pets" asp-action="Index">
+                <div class="vc-stat-number">@Model.PetCount</div>
+                <div class="vc-stat-label">🐾 My pets</div>
+            </a>
+        </div>
+
+        <div class="col-md-4">
+            <div class="vc-feature">
+                <h2 class="h6 text-muted mb-2">📅 Next appointment</h2>
+                @if (Model.NextAppointment is Appointment next)
+                {
+                    <p class="fs-5 fw-bold mb-1">@next.StartTime.ToString("ddd, dd MMM · HH:mm")</p>
+                    <p class="mb-1">@next.Pet!.Name · @next.Service!.Name</p>
+                    <p class="text-muted small mb-0">with @next.Veterinarian!.FullName · @next.Status</p>
+                }
+                else
+                {
+                    <p class="text-muted mb-2">You have no upcoming appointment.</p>
+                    <a class="btn btn-sm btn-primary" asp-controller="Appointments" asp-action="Book">Book one now</a>
+                }
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="vc-feature">
+                <h2 class="h6 text-muted mb-2">💉 Vaccinations</h2>
+                @if (Model.OverdueVaccinations.Count == 0)
+                {
+                    <p class="mb-0">✅ All vaccinations are up to date.</p>
+                }
+                else
+                {
+                    <p class="text-danger fw-bold mb-1">⚠️ @Model.OverdueVaccinations.Count overdue</p>
+                    <ul class="small mb-0 ps-3">
+                        @foreach (var v in Model.OverdueVaccinations)
+                        {
+                            <li>
+                                <a asp-controller="Vaccinations" asp-action="Index" asp-route-petId="@v.PetId">
+                                    @v.Pet!.Name — @v.VaccineName
+                                </a>
+                                <span class="text-muted">(@v.NextDoseDate!.Value.ToString("dd MMM yyyy"))</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
         </div>
     </div>
+}
+
+@* ===================== OUR SERVICES (everyone) ===================== *@
+<h2 class="vc-section-title">Our services</h2>
+<div class="row g-4 mb-5">
+    @foreach (var s in Model.Services)
+    {
+        var info = Describe(s.Name);
+        <div class="col-sm-6 col-lg-3">
+            <div class="vc-service">
+                <div class="vc-icon">@info.Icon</div>
+                <h3 class="h6 fw-bold mt-2 mb-1">@s.Name</h3>
+                <p class="small text-muted flex-grow-1">@info.Text</p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="small text-muted">⏱ @s.DurationMinutes min</span>
+                    <span class="vc-price">@s.Price.ToString("0") TL</span>
+                </div>
+            </div>
+        </div>
+    }
 </div>
+
+@* ===================== OUR VETERINARIANS (everyone) ===================== *@
+<h2 class="vc-section-title">Meet our veterinarians</h2>
+<div class="row g-4 mb-5">
+    @foreach (var v in Model.Vets)
+    {
+        var vetHours = Model.Hours.Where(h => h.VeterinarianId == v.Id).ToList();
+        <div class="col-md-6 col-lg-3">
+            <div class="vc-vet">
+                <div class="vc-avatar">@Initials(v.FullName)</div>
+                <h3 class="h6 fw-bold mb-0 mt-2">Dr. @v.FullName</h3>
+                <p class="small text-muted mb-2">@v.Specialty</p>
+
+                <div class="mb-2">
+                    @foreach (var s in v.Services.OrderBy(s => s.Name))
+                    {
+                        <span class="vc-chip">@s.Name</span>
+                    }
+                </div>
+
+                @if (vetHours.Count > 0)
+                {
+                    <ul class="list-unstyled small text-muted mb-0">
+                        @foreach (var h in vetHours)
+                        {
+                            <li>🕒 @h.Day.ToString().Substring(0, 3) @h.StartTime.ToString("HH:mm")–@h.EndTime.ToString("HH:mm")</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@* ===================== HOW IT WORKS (visitors only) ===================== *@
+@if (!isLoggedIn)
+{
+    <h2 class="vc-section-title">How does it work?</h2>
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="vc-step">
+                <div class="vc-step-number">1</div>
+                <h3 class="h6 fw-bold">Create an account</h3>
+                <p class="small text-muted mb-0">Register with your e-mail in less than a minute.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="vc-step">
+                <div class="vc-step-number">2</div>
+                <h3 class="h6 fw-bold">Add your pets</h3>
+                <p class="small text-muted mb-0">Species, breed, age, weight and vaccinations.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="vc-step">
+                <div class="vc-step-number">3</div>
+                <h3 class="h6 fw-bold">Book a visit</h3>
+                <p class="small text-muted mb-0">Choose a service and a veterinarian. We confirm it for you.</p>
+            </div>
+        </div>
+    </div>
+}

@@ -2,9 +2,12 @@
 
 namespace VetClinic.ViewModels
 {
-    // The form for adding a vaccination record to a pet
+    // The form for adding / editing a vaccination record of a pet
     public class VaccinationFormVM : IValidatableObject
     {
+        // 0 = a new vaccination, otherwise the Id of the one being edited
+        public int Id { get; set; }
+
         // Which pet. It comes back with the form, so the controller
         // MUST check that this pet belongs to the logged-in user (IDOR).
         public int PetId { get; set; }
