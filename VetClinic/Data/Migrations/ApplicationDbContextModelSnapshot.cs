@@ -295,6 +295,29 @@ namespace VetClinic.Data.Migrations
                     b.ToTable("Availabilities");
                 });
 
+            modelBuilder.Entity("VetClinic.Models.ClinicHour", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<TimeOnly>("CloseTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<TimeOnly>("OpenTime")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Day")
+                        .IsUnique();
+
+                    b.ToTable("ClinicHours");
+                });
+
             modelBuilder.Entity("VetClinic.Models.Pet", b =>
                 {
                     b.Property<int>("Id")

@@ -21,8 +21,9 @@ namespace VetClinic.Data
         public DbSet<Pet> Pets { get; set; }
         public DbSet<Vaccination> Vaccinations { get; set; }
         public DbSet<Appointment> Appointments { get; set; }
+        public DbSet<ClinicHour> ClinicHours { get; set; }   // opening hours of the clinic
 
-       
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             // Required: creates the Identity tables. Never remove this line.
@@ -47,6 +48,11 @@ namespace VetClinic.Data
                 .WithMany()
                 .HasForeignKey(a => a.PetId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Only ONE row per day for the clinic hours (e.g. one "Monday")
+            builder.Entity<ClinicHour>()
+                .HasIndex(c => c.Day)
+                .IsUnique();
         }
     }
 }

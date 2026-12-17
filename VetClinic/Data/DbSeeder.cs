@@ -69,14 +69,52 @@ namespace VetClinic.Data
                 await userManager.RemoveFromRoleAsync(admin, MemberRole);
             }
 
-            // 5) Demo data
+            // 5) Clinic opening hours
+            await SeedClinicHoursAsync(db);
+
+            // 6) Demo data
             await SeedDemoDataAsync(db, userManager);
+        }
+
+        // The opening hours of the clinic (only if the table is still empty)
+        // Monday - Saturday: 09:00 - 18:00, Sunday: 12:00 - 17:00
+        private static async Task SeedClinicHoursAsync(ApplicationDbContext db)
+        {
+            if (await db.ClinicHours.AnyAsync())
+            {
+                return;   // the admin may have changed them: do not touch
+            }
+
+            var weekdays = new[]
+            {
+                DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday
+            };
+
+            foreach (var day in weekdays)
+            {
+                db.ClinicHours.Add(new ClinicHour
+                {
+                    Day = day,
+                    OpenTime = new TimeOnly(9, 0),
+                    CloseTime = new TimeOnly(18, 0)
+                });
+            }
+
+            db.ClinicHours.Add(new ClinicHour
+            {
+                Day = DayOfWeek.Sunday,
+                OpenTime = new TimeOnly(12, 0),
+                CloseTime = new TimeOnly(17, 0)
+            });
+
+            await db.SaveChangesAsync();
         }
 
         // Demo data, so the project can be tried on ANY computer
         private static async Task SeedDemoDataAsync(ApplicationDbContext db, UserManager<IdentityUser> userManager)
         {
-            // ----- Services (only the missing ones, checked by name) -----
+            //  Services (only the missing ones, checked by name)
             var services = new[]
             {
                 new Service { Name = "Examination",     DurationMinutes = 30,  Price = 500 },   // الكشف العام
@@ -127,7 +165,7 @@ namespace VetClinic.Data
             // This adds the new service to her if it is missing.
             await AddServiceToVetAsync(db, "Memi Ahmed", "Eye Examination");
 
-            // ----- Pet owners (password: abc123), each with MORE than one pet -----
+            // Pet owners (password: abc123), each with MORE than one pet
             var today = DateTime.Today;
 
             var mohammed = await AddOwnerAsync(userManager, "mohammed@test.com");
@@ -138,7 +176,7 @@ namespace VetClinic.Data
             var snow = await AddPetAsync(db, jory, "Snow", "Cat", "Turkish Van", new DateTime(2022, 2, 14), 3.8m);
             var pikachu = await AddPetAsync(db, jory, "Pikachu", "Hamster", "Syrian", new DateTime(2025, 6, 1), 0.15m);
 
-            // ----- Vaccinations (only for pets created just now) -----
+            //  Vaccinations (only for pets created just now) 
             AddVaccination(db, rex, "Rabies", today.AddMonths(-6), today.AddMonths(6));
             AddVaccination(db, rex, "Parvovirus", today.AddMonths(-14), today.AddMonths(-2));
             AddVaccination(db, koko, "Polyomavirus", today.AddYears(-1), null);

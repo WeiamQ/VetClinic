@@ -1,0 +1,63 @@
+﻿@model List<VetClinic.Models.ClinicHour>
+@{
+    ViewData["Title"] = "Clinic Hours";
+
+    // All 7 days, Monday first, so the admin also sees the CLOSED days
+    var week = new[]
+    {
+        DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+        DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday
+    };
+}
+
+<h1>🏥 Clinic Opening Hours</h1>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">+ Add a day</a>
+</p>
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Day</th>
+            <th>Opens</th>
+            <th>Closes</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var day in week)
+        {
+            var hour = Model.FirstOrDefault(h => h.Day == day);
+            <tr>
+                <td class="fw-bold">@day</td>
+                @if (hour is null)
+                {
+                    <td colspan="2"><span class="badge bg-secondary">Closed</span></td>
+                    <td></td>
+                }
+                else
+                {
+                    <td>@hour.OpenTime.ToString("HH:mm")</td>
+                    <td>@hour.CloseTime.ToString("HH:mm")</td>
+                    <td class="text-end">
+                        <a asp-action="Edit" asp-route-id="@hour.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        <form asp-action="Delete" asp-route-id="@hour.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Close the clinic on @day?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>
+
+<p class="text-muted small">
+    Appointments can be booked only when the clinic is open AND the veterinarian is working.
+</p>

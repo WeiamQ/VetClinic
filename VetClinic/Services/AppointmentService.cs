@@ -16,7 +16,7 @@ namespace VetClinic.Services
             _db = db;
         }
 
-        // Create 
+        // ---------- Create ----------
 
         public async Task<BookingResult> CreateAsync(string ownerId, int petId, int serviceId, int veterinarianId, DateTime startTime)
         {
@@ -38,7 +38,7 @@ namespace VetClinic.Services
             if (!vet.Services.Any(s => s.Id == serviceId))
                 return BookingResult.Fail($"{vet.FullName} does not give the service \"{service.Name}\".");
 
-            // Rules 3, 4, 5: the time (shared with RescheduleAsync)
+            // Rules 3, 4, 5, 6: the time (shared with RescheduleAsync)
             var timeError = await CheckTimeAsync(pet, vet, startTime, service.DurationMinutes, ignoreAppointmentId: null);
             if (timeError is not null)
                 return BookingResult.Fail(timeError);
@@ -61,7 +61,7 @@ namespace VetClinic.Services
             return BookingResult.Ok(appointment);
         }
 
-        //  Reschedule (the owner changes the time) 
+        // ---------- Reschedule (the owner changes the time) ----------
 
         public async Task<BookingResult> RescheduleAsync(string ownerId, int appointmentId, DateTime newStartTime)
         {
@@ -95,7 +95,7 @@ namespace VetClinic.Services
             return BookingResult.Ok(appointment);
         }
 
-        // The time rules, in ONE place (used by Create and Reschedule) 
+        // ---------- The time rules, in ONE place (used by Create and Reschedule) ----------
         // Returns null if the time is OK, or the reason why it is not.
         private async Task<string?> CheckTimeAsync(Pet pet, Veterinarian vet, DateTime startTime,
                                                    int durationMinutes, int? ignoreAppointmentId)
@@ -109,13 +109,21 @@ namespace VetClinic.Services
             if (endTime.Date != startTime.Date)
                 return "The appointment must end on the same day.";
 
-            // Rule 4: the whole appointment must be inside the vet's availability on that day
+            var start = TimeOnly.FromDateTime(startTime);
+            var end = TimeOnly.FromDateTime(endTime);
+
+            // Rule 4: the CLINIC must be open during the whole appointment
+            var clinic = await _db.ClinicHours.FirstOrDefaultAsync(c => c.Day == startTime.DayOfWeek);
+            if (clinic is null)
+                return $"The clinic is closed on {startTime.DayOfWeek}.";
+            if (start < clinic.OpenTime || end > clinic.CloseTime)
+                return $"The clinic is open on {startTime.DayOfWeek} from {clinic.OpenTime:HH\\:mm} to {clinic.CloseTime:HH\\:mm}.";
+
+            // Rule 5: the whole appointment must be inside the VET's availability on that day
             var dayTimes = await _db.Availabilities
                 .Where(a => a.VeterinarianId == vet.Id && a.Day == startTime.DayOfWeek)
                 .ToListAsync();
 
-            var start = TimeOnly.FromDateTime(startTime);
-            var end = TimeOnly.FromDateTime(endTime);
             bool insideWorkingHours = dayTimes.Any(a => start >= a.StartTime && end <= a.EndTime);
 
             if (!insideWorkingHours)
@@ -129,7 +137,7 @@ namespace VetClinic.Services
                 return $"{vet.FullName} is not available at this time. Working hours on {startTime.DayOfWeek}: {hours}.";
             }
 
-            // Rule 5: no conflict with other active appointments (Pending or Approved)
+            // Rule 6: no conflict with other active appointments (Pending or Approved)
             var dayStart = startTime.Date;
             var dayEnd = dayStart.AddDays(1);
 
@@ -158,7 +166,7 @@ namespace VetClinic.Services
             return null;   // the time is OK
         }
 
-        //  Free times (used by the MCP tool "uygun_saatler") 
+        // ---------- Free times (used by the MCP tool "uygun_saatler") ----------
 
         public async Task<SlotsResult> GetAvailableSlotsAsync(int serviceId, int veterinarianId, DateTime date)
         {
@@ -178,6 +186,11 @@ namespace VetClinic.Services
             if (day < DateTime.Today)
                 return SlotsResult.Fail("The date is in the past.");
 
+            // Opening hours of the clinic on that weekday
+            var clinic = await _db.ClinicHours.FirstOrDefaultAsync(c => c.Day == day.DayOfWeek);
+            if (clinic is null)
+                return SlotsResult.Fail($"The clinic is closed on {day.DayOfWeek}.");
+
             // Working hours of the vet on that weekday
             var dayTimes = await _db.Availabilities
                 .Where(a => a.VeterinarianId == veterinarianId && a.Day == day.DayOfWeek)
@@ -195,6 +208,8 @@ namespace VetClinic.Services
 
             var duration = TimeSpan.FromMinutes(service.DurationMinutes);
             var step = TimeSpan.FromMinutes(SlotStepMinutes);
+            var clinicOpen = clinic.OpenTime.ToTimeSpan();
+            var clinicClose = clinic.CloseTime.ToTimeSpan();
             var free = new List<DateTime>();
 
             foreach (var a in dayTimes.OrderBy(a => a.StartTime))
@@ -202,6 +217,10 @@ namespace VetClinic.Services
                 // Try every start time; the WHOLE service must fit before the end of the working hours
                 for (var t = a.StartTime.ToTimeSpan(); t + duration <= a.EndTime.ToTimeSpan(); t += step)
                 {
+                    // ...and inside the clinic's opening hours
+                    if (t < clinicOpen || t + duration > clinicClose)
+                        continue;
+
                     var slotStart = day + t;
                     var slotEnd = slotStart + duration;
 
@@ -220,7 +239,7 @@ namespace VetClinic.Services
             return SlotsResult.Ok(free);
         }
 
-        //  Status changes 
+        // ---------- Status changes ----------
 
         public Task<string?> ApproveAsync(int appointmentId)
             => ChangeStatusAsync(appointmentId, AppointmentStatus.Pending, AppointmentStatus.Approved, null);
