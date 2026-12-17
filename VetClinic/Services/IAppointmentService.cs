@@ -13,12 +13,26 @@ namespace VetClinic.Services
         public static BookingResult Ok(Appointment appointment) => new() { Success = true, Appointment = appointment };
     }
 
+    // The result of "free times": either the list of free start times or an error message
+    public class SlotsResult
+    {
+        public bool Success { get; init; }
+        public string? Error { get; init; }
+        public List<DateTime> Slots { get; init; } = new();
+
+        public static SlotsResult Fail(string error) => new() { Success = false, Error = error };
+        public static SlotsResult Ok(List<DateTime> slots) => new() { Success = true, Slots = slots };
+    }
+
     // The business rules of appointments, in ONE place.
     // Used by the MVC pages, the REST API and the MCP server (assignment requirement).
     public interface IAppointmentService
     {
         // Creates a new appointment in the "Pending" status, or explains why it is not possible
         Task<BookingResult> CreateAsync(string ownerId, int petId, int serviceId, int veterinarianId, DateTime startTime);
+
+        // The free start times of a vet for a service on one day (working hours + existing appointments)
+        Task<SlotsResult> GetAvailableSlotsAsync(int serviceId, int veterinarianId, DateTime date);
 
         // Status changes. They return null on success, or an error message.
         Task<string?> ApproveAsync(int appointmentId);                       // Pending  -> Approved

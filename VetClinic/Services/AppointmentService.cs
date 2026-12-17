@@ -6,6 +6,9 @@ namespace VetClinic.Services
 {
     public class AppointmentService : IAppointmentService
     {
+        // Free times are offered every 15 minutes 
+        private const int SlotStepMinutes = 15;
+
         private readonly ApplicationDbContext _db;
 
         public AppointmentService(ApplicationDbContext db)
@@ -104,6 +107,67 @@ namespace VetClinic.Services
             await _db.SaveChangesAsync();
 
             return BookingResult.Ok(appointment);
+        }
+
+
+        public async Task<SlotsResult> GetAvailableSlotsAsync(int serviceId, int veterinarianId, DateTime date)
+        {
+            var service = await _db.Services.FindAsync(serviceId);
+            if (service is null)
+                return SlotsResult.Fail("Service not found.");
+
+            var vet = await _db.Veterinarians
+                .Include(v => v.Services)
+                .FirstOrDefaultAsync(v => v.Id == veterinarianId);
+            if (vet is null)
+                return SlotsResult.Fail("Veterinarian not found.");
+            if (!vet.Services.Any(s => s.Id == serviceId))
+                return SlotsResult.Fail($"{vet.FullName} does not give the service \"{service.Name}\".");
+
+            var day = date.Date;
+            if (day < DateTime.Today)
+                return SlotsResult.Fail("The date is in the past.");
+
+            // Working hours of the vet on that weekday
+            var dayTimes = await _db.Availabilities
+                .Where(a => a.VeterinarianId == veterinarianId && a.Day == day.DayOfWeek)
+                .ToListAsync();
+            if (dayTimes.Count == 0)
+                return SlotsResult.Fail($"{vet.FullName} does not work on {day.DayOfWeek}.");
+
+            // Active appointments of the vet on that day
+            var dayEnd = day.AddDays(1);
+            var busy = await _db.Appointments
+                .Where(a => a.VeterinarianId == veterinarianId
+                         && a.StartTime >= day && a.StartTime < dayEnd
+                         && (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved))
+                .ToListAsync();
+
+            var duration = TimeSpan.FromMinutes(service.DurationMinutes);
+            var step = TimeSpan.FromMinutes(SlotStepMinutes);
+            var free = new List<DateTime>();
+
+            foreach (var a in dayTimes.OrderBy(a => a.StartTime))
+            {
+                // Try every start time; the WHOLE service must fit before the end of the working hours
+                for (var t = a.StartTime.ToTimeSpan(); t + duration <= a.EndTime.ToTimeSpan(); t += step)
+                {
+                    var slotStart = day + t;
+                    var slotEnd = slotStart + duration;
+
+                    if (slotStart <= DateTime.Now)
+                        continue;   // already passed
+
+                    // Same overlap rule as CreateAsync
+                    bool overlaps = busy.Any(b =>
+                        slotStart < b.StartTime.AddMinutes(b.DurationMinutes) && b.StartTime < slotEnd);
+
+                    if (!overlaps)
+                        free.Add(slotStart);
+                }
+            }
+
+            return SlotsResult.Ok(free);
         }
 
         // ---------- Status changes ----------

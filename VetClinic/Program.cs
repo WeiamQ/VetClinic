@@ -4,6 +4,7 @@ using VetClinic.Data;
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
 using VetClinic.Services;
+using VetClinic.Mcp;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,7 +28,22 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 })
     .AddRoles<IdentityRole>()   // enables roles: Admin, Veterinarian, Member
     .AddUserManager<AppUserManager>()   // our UserManager: new accounts get the Member role
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddApiEndpoints();   // /api/auth/login gives a Bearer token (used by MCP clients)
+
+// A second way to log in: Bearer token (for MCP clients that cannot use the browser cookie)
+builder.Services.AddAuthentication()
+    .AddBearerToken(IdentityConstants.BearerScheme);
+
+// The MCP endpoint accepts ONLY logged-in users with a Bearer token
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("McpPolicy", policy =>
+    {
+        policy.AddAuthenticationSchemes(IdentityConstants.BearerScheme);
+        policy.RequireAuthenticatedUser();
+    });
+});
 
 // The login cookie: web pages are redirected to the Login page,
 // but the REST API (/api/...) must answer with a status code instead of an HTML page.
@@ -62,8 +78,16 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
-// Business rules of appointments, shared by MVC, API and MCP 
+// Business rules, shared by MVC, API and MCP
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddScoped<IVaccinationService, VaccinationService>();
+
+// MCP server: the tools need to know WHO is calling (the user of the Bearer token)
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)   // every request stands alone
+    .WithTools<VetClinicTools>();
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -100,7 +124,7 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 app.UseHttpsRedirection();
 app.UseRouting();
 
-app.UseAuthentication();   // Who are you? (reads the login cookie)
+app.UseAuthentication();   // Who are you? (reads the login cookie or the Bearer token)
 app.UseAuthorization();    // What are you allowed to do? (checks roles)
 
 app.MapStaticAssets();
@@ -112,5 +136,11 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
    .WithStaticAssets();
+
+// POST /api/auth/login  { "email": "...", "password": "..." }  ->  { "accessToken": "..." }
+app.MapGroup("/api/auth").MapIdentityApi<IdentityUser>();
+
+// The MCP endpoint, protected: without a valid Bearer token -> 401
+app.MapMcp("/mcp").RequireAuthorization("McpPolicy");
 
 app.Run();
