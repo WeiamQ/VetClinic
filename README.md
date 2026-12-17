@@ -39,6 +39,8 @@ written only once.
   the vet's working hours and the existing appointments of the vet and the pet.
 - **Approval flow:** `Pending → Approved / Rejected`, then `Approved → Completed` (with an examination note).
   Only the admin or the appointment's own veterinarian can do this.
+- **Change time / cancel:** the owner can move a future appointment to a new time (checked with the same
+  booking rules; the appointment becomes `Pending` again for a new approval) or cancel it.
 - **Role-based home page:** a dashboard for the admin, the veterinarian and the member; a clinic
   introduction (services and veterinarians from the database) for visitors.
 - **jQuery:** on the booking page, only the veterinarians who give the chosen service are shown.
