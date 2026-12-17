@@ -11,9 +11,10 @@ namespace VetClinic.Controllers
 {
     // REST API for the appointments of the LOGGED-IN member.
     // Every query is filtered by the owner, so nobody can see someone else's data (IDOR).
+    // Login: the website cookie ("Identity.Application") OR a Bearer token from /api/auth/login ("Identity.Bearer").
     [ApiController]
     [Route("api/appointments")]
-    [Authorize(Roles = DbSeeder.MemberRole)]
+    [Authorize(AuthenticationSchemes = "Identity.Application,Identity.Bearer", Roles = DbSeeder.MemberRole)]
     public class AppointmentsApiController : ControllerBase
     {
         private readonly ApplicationDbContext _db;

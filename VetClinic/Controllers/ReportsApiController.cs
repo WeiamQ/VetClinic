@@ -8,9 +8,10 @@ using VetClinic.Models;
 namespace VetClinic.Controllers
 {
     // Reports for the clinic. ONLY the admin can see them.
+    // Login: the website cookie ("Identity.Application") OR a Bearer token ("Identity.Bearer").
     [ApiController]
     [Route("api/reports")]
-    [Authorize(Roles = DbSeeder.AdminRole)]
+    [Authorize(AuthenticationSchemes = "Identity.Application,Identity.Bearer", Roles = DbSeeder.AdminRole)]
     public class ReportsApiController : ControllerBase
     {
         private readonly ApplicationDbContext _db;
