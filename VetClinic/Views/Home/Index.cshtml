@@ -7,6 +7,12 @@
     bool isAdmin = User.IsInRole(DbSeeder.AdminRole);
     bool isVet = User.IsInRole(DbSeeder.VetRole);
     bool isMember = User.IsInRole(DbSeeder.MemberRole);
+
+    // The full name saved at Register (AspNetUserClaims), or null for older accounts
+    var fullName = User.FindFirst("FullName")?.Value;
+
+    // true ONLY on the first visit right after Register (TempData is read once, then deleted)
+    bool isNewUser = TempData["NewUser"] is bool flag && flag;
 }
 
 @functions {
@@ -55,15 +61,28 @@
         }
         else
         {
-            <h1 class="display-6 mb-2">Welcome back! 👋</h1>
-            <p class="lead mb-4">@User.Identity!.Name</p>
-            <a class="btn btn-accent btn-lg me-2" asp-controller="Appointments" asp-action="Book">Book an appointment</a>
-            <a class="btn btn-outline-light btn-lg" asp-controller="Pets" asp-action="Index">My pets</a>
+            // "Welcome" for a new account, "Welcome back" for everyone else
+            var greeting = isNewUser ? "Welcome" : "Welcome back";
+            var namePart = fullName is not null ? ", " + fullName : "";
+
+            <h1 class="display-6 mb-2">@greeting@namePart! 👋</h1>
+
+            if (isNewUser)
+            {
+                <p class="lead mb-4">Your account is ready. Start by adding your first pet 🐾</p>
+                <a class="btn btn-accent btn-lg" asp-controller="Pets" asp-action="Create">Add my first pet</a>
+            }
+            else
+            {
+                <p class="lead mb-4">@User.Identity!.Name</p>
+                <a class="btn btn-accent btn-lg me-2" asp-controller="Appointments" asp-action="Book">Book an appointment</a>
+                <a class="btn btn-outline-light btn-lg" asp-controller="Pets" asp-action="Index">My pets</a>
+            }
         }
     </div>
 </section>
 
-@* ===================== ADMIN DASHBOARD ===================== *@
+@*  ADMIN DASHBOARD  *@
 @if (isAdmin)
 {
     <div class="row g-4 mb-5">
@@ -94,7 +113,7 @@
     </div>
 }
 
-@* ===================== VETERINARIAN DASHBOARD ===================== *@
+@*  VETERINARIAN DASHBOARD  *@
 @if (isVet)
 {
     <div class="row g-4 mb-5">
@@ -134,7 +153,7 @@
     </div>
 }
 
-@* ===================== MEMBER DASHBOARD ===================== *@
+@* MEMBER DASHBOARD  *@
 @if (isMember)
 {
     <div class="row g-4 mb-5">
@@ -189,7 +208,7 @@
     </div>
 }
 
-@* ===================== OUR SERVICES (everyone) ===================== *@
+@*  OUR SERVICES (everyone) *@
 <h2 class="vc-section-title">Our services</h2>
 <div class="row g-4 mb-5">
     @foreach (var s in Model.Services)
@@ -209,7 +228,7 @@
     }
 </div>
 
-@* ===================== OUR VETERINARIANS (everyone) ===================== *@
+@* OUR VETERINARIANS (everyone)  *@
 <h2 class="vc-section-title">Meet our veterinarians</h2>
 <div class="row g-4 mb-5">
     @foreach (var v in Model.Vets)
@@ -242,7 +261,7 @@
     }
 </div>
 
-@* ===================== HOW IT WORKS (visitors only) ===================== *@
+@*  HOW IT WORKS (visitors only)  *@
 @if (!isLoggedIn)
 {
     <h2 class="vc-section-title">How does it work?</h2>
@@ -251,7 +270,7 @@
             <div class="vc-step">
                 <div class="vc-step-number">1</div>
                 <h3 class="h6 fw-bold">Create an account</h3>
-                <p class="small text-muted mb-0">Register with your e-mail in less than a minute.</p>
+                <p class="small text-muted mb-0">Register with your name and e-mail in less than a minute.</p>
             </div>
         </div>
         <div class="col-md-4">

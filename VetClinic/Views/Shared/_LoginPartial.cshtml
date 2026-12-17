@@ -3,11 +3,16 @@
 @inject SignInManager<IdentityUser> SignInManager
 @inject UserManager<IdentityUser> UserManager
 
+@{
+    // The full name saved at Register (AspNetUserClaims), or the e-mail if there is no name
+    var displayName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name;
+}
+
 <ul class="navbar-nav align-items-sm-center">
     @if (SignInManager.IsSignedIn(User))
     {
         <li class="nav-item">
-            <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @User.Identity?.Name!</a>
+            <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @displayName!</a>
         </li>
         <li class="nav-item">
             @* Role badge (coral color = our accent) *@
