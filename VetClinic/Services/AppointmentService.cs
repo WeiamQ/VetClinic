@@ -6,7 +6,7 @@ namespace VetClinic.Services
 {
     public class AppointmentService : IAppointmentService
     {
-        // Free times are offered every 15 minutes 
+        // Free times are offered every 15 minutes (09:00, 09:15, 09:30 ...)
         private const int SlotStepMinutes = 15;
 
         private readonly ApplicationDbContext _db;
@@ -15,6 +15,8 @@ namespace VetClinic.Services
         {
             _db = db;
         }
+
+        // Create 
 
         public async Task<BookingResult> CreateAsync(string ownerId, int petId, int serviceId, int veterinarianId, DateTime startTime)
         {
@@ -36,60 +38,10 @@ namespace VetClinic.Services
             if (!vet.Services.Any(s => s.Id == serviceId))
                 return BookingResult.Fail($"{vet.FullName} does not give the service \"{service.Name}\".");
 
-            // Rule 3: the appointment must be in the future
-            if (startTime <= DateTime.Now)
-                return BookingResult.Fail("The appointment time must be in the future.");
-
-            // The service duration is part of the calculation (assignment requirement)
-            var endTime = startTime.AddMinutes(service.DurationMinutes);
-            if (endTime.Date != startTime.Date)
-                return BookingResult.Fail("The appointment must end on the same day.");
-
-            // Rule 4: the whole appointment must be inside the vet's availability on that day
-            var dayTimes = await _db.Availabilities
-                .Where(a => a.VeterinarianId == veterinarianId && a.Day == startTime.DayOfWeek)
-                .ToListAsync();
-
-            var start = TimeOnly.FromDateTime(startTime);
-            var end = TimeOnly.FromDateTime(endTime);
-            bool insideWorkingHours = dayTimes.Any(a => start >= a.StartTime && end <= a.EndTime);
-
-            if (!insideWorkingHours)
-            {
-                if (dayTimes.Count == 0)
-                    return BookingResult.Fail($"{vet.FullName} does not work on {startTime.DayOfWeek}.");
-
-                var hours = string.Join(", ", dayTimes
-                    .OrderBy(a => a.StartTime)
-                    .Select(a => $"{a.StartTime:HH\\:mm}-{a.EndTime:HH\\:mm}"));
-                return BookingResult.Fail(
-                    $"{vet.FullName} is not available at this time. Working hours on {startTime.DayOfWeek}: {hours}.");
-            }
-
-            // Rule 5: no conflict with other active appointments (Pending or Approved)
-            var dayStart = startTime.Date;
-            var dayEnd = dayStart.AddDays(1);
-
-            var sameDay = await _db.Appointments
-                .Where(a => a.StartTime >= dayStart && a.StartTime < dayEnd
-                         && (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved)
-                         && (a.VeterinarianId == veterinarianId || a.PetId == petId))
-                .ToListAsync();
-
-            // Two appointments overlap if: newStart < oldEnd AND oldStart < newEnd
-            var conflict = sameDay.FirstOrDefault(a =>
-                startTime < a.StartTime.AddMinutes(a.DurationMinutes) && a.StartTime < endTime);
-
-            if (conflict is not null)
-            {
-                var from = conflict.StartTime.ToString("HH:mm");
-                var to = conflict.StartTime.AddMinutes(conflict.DurationMinutes).ToString("HH:mm");
-
-                if (conflict.VeterinarianId == veterinarianId)
-                    return BookingResult.Fail($"This time conflicts with another appointment of {vet.FullName} ({from}-{to}).");
-
-                return BookingResult.Fail($"{pet.Name} already has another appointment at this time ({from}-{to}).");
-            }
+            // Rules 3, 4, 5: the time (shared with RescheduleAsync)
+            var timeError = await CheckTimeAsync(pet, vet, startTime, service.DurationMinutes, ignoreAppointmentId: null);
+            if (timeError is not null)
+                return BookingResult.Fail(timeError);
 
             // All rules passed: create the appointment
             var appointment = new Appointment
@@ -109,6 +61,104 @@ namespace VetClinic.Services
             return BookingResult.Ok(appointment);
         }
 
+        //  Reschedule (the owner changes the time) 
+
+        public async Task<BookingResult> RescheduleAsync(string ownerId, int appointmentId, DateTime newStartTime)
+        {
+            // Only MY appointment (IDOR protection)
+            var appointment = await _db.Appointments
+                .Include(a => a.Pet)
+                .Include(a => a.Veterinarian)
+                .FirstOrDefaultAsync(a => a.Id == appointmentId && a.Pet!.OwnerId == ownerId);
+            if (appointment is null)
+                return BookingResult.Fail("Appointment not found.");
+
+            bool isActive = appointment.Status == AppointmentStatus.Pending
+                         || appointment.Status == AppointmentStatus.Approved;
+            if (!isActive || appointment.StartTime <= DateTime.Now)
+                return BookingResult.Fail("Only a future pending or approved appointment can be changed.");
+
+            if (newStartTime == appointment.StartTime)
+                return BookingResult.Fail("Please choose a different time.");
+
+            // The SAME time rules as booking. The appointment itself is ignored in the conflict check.
+            // The duration was copied at booking time, so we use the appointment's own duration.
+            var timeError = await CheckTimeAsync(appointment.Pet!, appointment.Veterinarian!,
+                                                 newStartTime, appointment.DurationMinutes, appointment.Id);
+            if (timeError is not null)
+                return BookingResult.Fail(timeError);
+
+            appointment.StartTime = newStartTime;
+            appointment.Status = AppointmentStatus.Pending;   // the vet must approve the new time
+            await _db.SaveChangesAsync();
+
+            return BookingResult.Ok(appointment);
+        }
+
+        // The time rules, in ONE place (used by Create and Reschedule) 
+        // Returns null if the time is OK, or the reason why it is not.
+        private async Task<string?> CheckTimeAsync(Pet pet, Veterinarian vet, DateTime startTime,
+                                                   int durationMinutes, int? ignoreAppointmentId)
+        {
+            // Rule 3: the appointment must be in the future
+            if (startTime <= DateTime.Now)
+                return "The appointment time must be in the future.";
+
+            // The service duration is part of the calculation (assignment requirement)
+            var endTime = startTime.AddMinutes(durationMinutes);
+            if (endTime.Date != startTime.Date)
+                return "The appointment must end on the same day.";
+
+            // Rule 4: the whole appointment must be inside the vet's availability on that day
+            var dayTimes = await _db.Availabilities
+                .Where(a => a.VeterinarianId == vet.Id && a.Day == startTime.DayOfWeek)
+                .ToListAsync();
+
+            var start = TimeOnly.FromDateTime(startTime);
+            var end = TimeOnly.FromDateTime(endTime);
+            bool insideWorkingHours = dayTimes.Any(a => start >= a.StartTime && end <= a.EndTime);
+
+            if (!insideWorkingHours)
+            {
+                if (dayTimes.Count == 0)
+                    return $"{vet.FullName} does not work on {startTime.DayOfWeek}.";
+
+                var hours = string.Join(", ", dayTimes
+                    .OrderBy(a => a.StartTime)
+                    .Select(a => $"{a.StartTime:HH\\:mm}-{a.EndTime:HH\\:mm}"));
+                return $"{vet.FullName} is not available at this time. Working hours on {startTime.DayOfWeek}: {hours}.";
+            }
+
+            // Rule 5: no conflict with other active appointments (Pending or Approved)
+            var dayStart = startTime.Date;
+            var dayEnd = dayStart.AddDays(1);
+
+            var sameDay = await _db.Appointments
+                .Where(a => a.StartTime >= dayStart && a.StartTime < dayEnd
+                         && (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved)
+                         && (a.VeterinarianId == vet.Id || a.PetId == pet.Id)
+                         && (ignoreAppointmentId == null || a.Id != ignoreAppointmentId))   // not itself
+                .ToListAsync();
+
+            // Two appointments overlap if: newStart < oldEnd AND oldStart < newEnd
+            var conflict = sameDay.FirstOrDefault(a =>
+                startTime < a.StartTime.AddMinutes(a.DurationMinutes) && a.StartTime < endTime);
+
+            if (conflict is not null)
+            {
+                var from = conflict.StartTime.ToString("HH:mm");
+                var to = conflict.StartTime.AddMinutes(conflict.DurationMinutes).ToString("HH:mm");
+
+                if (conflict.VeterinarianId == vet.Id)
+                    return $"This time conflicts with another appointment of {vet.FullName} ({from}-{to}).";
+
+                return $"{pet.Name} already has another appointment at this time ({from}-{to}).";
+            }
+
+            return null;   // the time is OK
+        }
+
+        //  Free times (used by the MCP tool "uygun_saatler") 
 
         public async Task<SlotsResult> GetAvailableSlotsAsync(int serviceId, int veterinarianId, DateTime date)
         {
@@ -158,7 +208,7 @@ namespace VetClinic.Services
                     if (slotStart <= DateTime.Now)
                         continue;   // already passed
 
-                    // Same overlap rule as CreateAsync
+                    // Same overlap rule as CheckTimeAsync
                     bool overlaps = busy.Any(b =>
                         slotStart < b.StartTime.AddMinutes(b.DurationMinutes) && b.StartTime < slotEnd);
 
@@ -170,7 +220,7 @@ namespace VetClinic.Services
             return SlotsResult.Ok(free);
         }
 
-        // ---------- Status changes ----------
+        //  Status changes 
 
         public Task<string?> ApproveAsync(int appointmentId)
             => ChangeStatusAsync(appointmentId, AppointmentStatus.Pending, AppointmentStatus.Approved, null);

@@ -18,7 +18,9 @@
 @{
     var a = Model;
     bool isFuture = a.StartTime > DateTime.Now;
-    bool canCancel = isFuture
+
+    // A future Pending/Approved appointment can be changed or cancelled
+    bool canChange = isFuture
         && (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved);
 }
 
@@ -48,8 +50,10 @@
             <div class="vc-note mb-2">📝 <strong>Vet's note:</strong> @a.ExaminationNote</div>
         }
 
-        @if (canCancel)
+        @if (canChange)
         {
+            <a asp-action="Reschedule" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">🕒 Change time</a>
+
             <form asp-action="Cancel" asp-route-id="@a.Id" method="post" class="d-inline"
                   onsubmit="return confirm('Cancel this appointment?');">
                 <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>

@@ -1,0 +1,62 @@
+﻿@model VetClinic.ViewModels.RescheduleAppointmentVM
+@using VetClinic.Models
+@{
+    ViewData["Title"] = "Change Appointment Time";
+    var appointment = (Appointment)ViewData["Appointment"]!;
+    var hours = ViewData["Hours"] as List<Availability> ?? new();
+}
+
+<h1>Change Appointment Time</h1>
+
+<div class="row g-4">
+    <div class="col-md-7">
+        @* The appointment that is being changed *@
+        <div class="vc-note mb-4">
+            <strong>@appointment.Pet!.Name · @appointment.Service!.Name</strong><br />
+            🩺 Dr. @appointment.Veterinarian!.FullName · ⏱ @appointment.DurationMinutes min<br />
+            Current time: <strong>@appointment.StartTime.ToString("dddd, dd MMM yyyy HH:mm")</strong>
+            <span class="badge bg-secondary ms-1">@appointment.Status</span>
+        </div>
+
+        <form asp-action="Reschedule" asp-route-id="@Model.Id" method="post">
+            @* Errors from AppointmentService (conflict, working hours...) appear here *@
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="StartTime" class="form-label"></label>
+                <input asp-for="StartTime" class="form-control" />
+                <span asp-validation-for="StartTime" class="text-danger"></span>
+                <div class="form-text">
+                    After the change, the appointment waits for the veterinarian's approval again.
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save new time</button>
+            <a asp-action="Index" class="btn btn-secondary">Back</a>
+        </form>
+    </div>
+
+    @* Working hours of THIS veterinarian *@
+    <div class="col-md-5">
+        <div class="vc-feature">
+            <h2 class="h5 mb-3">🕒 Working hours of Dr. @appointment.Veterinarian.FullName</h2>
+            @if (hours.Count == 0)
+            {
+                <p class="text-muted mb-0">No working hours have been added yet.</p>
+            }
+            else
+            {
+                <ul class="mb-0">
+                    @foreach (var h in hours)
+                    {
+                        <li>@h.Day: @h.StartTime.ToString("HH:mm") - @h.EndTime.ToString("HH:mm")</li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

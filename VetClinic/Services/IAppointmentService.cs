@@ -31,6 +31,10 @@ namespace VetClinic.Services
         // Creates a new appointment in the "Pending" status, or explains why it is not possible
         Task<BookingResult> CreateAsync(string ownerId, int petId, int serviceId, int veterinarianId, DateTime startTime);
 
+        // The owner moves a future appointment to a new time (same rules as booking).
+        // The appointment becomes "Pending" again, because the vet must approve the new time.
+        Task<BookingResult> RescheduleAsync(string ownerId, int appointmentId, DateTime newStartTime);
+
         // The free start times of a vet for a service on one day (working hours + existing appointments)
         Task<SlotsResult> GetAvailableSlotsAsync(int serviceId, int veterinarianId, DateTime date);
 

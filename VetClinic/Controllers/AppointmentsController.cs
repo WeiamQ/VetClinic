@@ -81,24 +81,69 @@ namespace VetClinic.Controllers
             return View(form);
         }
 
-        // POST /Appointments/Cancel/5  -> the owner cancels a future appointment
+        // GET /Appointments/Reschedule/5  -> the "change time" form
+        [HttpGet]
+        public async Task<IActionResult> Reschedule(int id)
+        {
+            var appointment = await FindMyAppointmentAsync(id);
+            if (appointment is null)
+            {
+                return NotFound();   // not found OR someone else's appointment (IDOR)
+            }
+
+            if (!CanChange(appointment))
+            {
+                TempData["Error"] = "Only a future pending or approved appointment can be changed.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            await FillRescheduleDataAsync(appointment);
+            return View(new RescheduleAppointmentVM { Id = id, StartTime = appointment.StartTime });
+        }
+
+        // POST /Appointments/Reschedule/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Cancel(int id)
+        public async Task<IActionResult> Reschedule(int id, RescheduleAppointmentVM form)
         {
-            var userId = CurrentUserId;
-            var appointment = await _db.Appointments
-                .Include(a => a.Pet)
-                .FirstOrDefaultAsync(a => a.Id == id && a.Pet!.OwnerId == userId);   // IDOR
+            form.Id = id;   // the id comes from the URL, not from the form
+
+            var appointment = await FindMyAppointmentAsync(id);
             if (appointment is null)
             {
                 return NotFound();
             }
 
-            bool canCancel = appointment.StartTime > DateTime.Now
-                && (appointment.Status == AppointmentStatus.Pending || appointment.Status == AppointmentStatus.Approved);
+            if (ModelState.IsValid)
+            {
+                // The SAME rules as booking, in the service layer
+                var result = await _appointmentService.RescheduleAsync(CurrentUserId, id, form.StartTime!.Value);
 
-            if (!canCancel)
+                if (result.Success)
+                {
+                    TempData["Message"] = "The time was changed. The appointment is waiting for approval again.";
+                    return RedirectToAction(nameof(Index));   // PRG
+                }
+
+                ModelState.AddModelError(string.Empty, result.Error!);
+            }
+
+            await FillRescheduleDataAsync(appointment);
+            return View(form);
+        }
+
+        // POST /Appointments/Cancel/5  -> the owner cancels a future appointment
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var appointment = await FindMyAppointmentAsync(id);   // IDOR
+            if (appointment is null)
+            {
+                return NotFound();
+            }
+
+            if (!CanChange(appointment))
             {
                 TempData["Error"] = "This appointment cannot be cancelled.";
                 return RedirectToAction(nameof(Index));
@@ -109,6 +154,35 @@ namespace VetClinic.Controllers
 
             TempData["Message"] = "The appointment was cancelled.";
             return RedirectToAction(nameof(Index));
+        }
+
+        // Helpers 
+
+        // One of MY appointments (with pet, service and vet), or null
+        private async Task<Appointment?> FindMyAppointmentAsync(int id)
+        {
+            var userId = CurrentUserId;
+            return await _db.Appointments
+                .Include(a => a.Pet)
+                .Include(a => a.Service)
+                .Include(a => a.Veterinarian)
+                .FirstOrDefaultAsync(a => a.Id == id && a.Pet!.OwnerId == userId);
+        }
+
+        // A future appointment that is Pending or Approved can be changed or cancelled
+        private static bool CanChange(Appointment a) =>
+            a.StartTime > DateTime.Now
+            && (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved);
+
+        // Data for the Reschedule page: the appointment and the working hours of ITS vet
+        private async Task FillRescheduleDataAsync(Appointment appointment)
+        {
+            ViewData["Appointment"] = appointment;
+            ViewData["Hours"] = await _db.Availabilities
+                .Where(a => a.VeterinarianId == appointment.VeterinarianId)
+                .OrderBy(a => a.Day)
+                .ThenBy(a => a.StartTime)
+                .ToListAsync();
         }
 
         // Drop-down lists and the working hours for the booking form
@@ -127,8 +201,8 @@ namespace VetClinic.Controllers
                 services.Select(s => new { s.Id, Text = $"{s.Name} - {s.DurationMinutes} min - {s.Price:0.00} TL" }),
                 "Id", "Text");
 
-            // ⭐ NEW: the vets as a LIST (not a SelectList),
-            //    because each <option> needs an extra data-services attribute for jQuery
+            // The vets as a LIST (not a SelectList),
+            // because each <option> needs an extra data-services attribute for jQuery
             ViewData["VetList"] = await _db.Veterinarians
                 .Include(v => v.Services)
                 .OrderBy(v => v.FullName)
