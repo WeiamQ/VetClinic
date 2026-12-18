@@ -262,10 +262,10 @@ see and book for **their own pets**. The tools use the same service layer as the
 
 | Tool | Reads / Writes | Description |
 |---|---|---|
-| `klinik_bilgisi` | reads | Services and veterinarians with their ids and working hours |
-| `uygun_saatler` | reads | Free start times of a vet for a service on a date (uses the service duration and existing appointments) |
-| `asi_takvimi` | reads | Vaccination schedule of **my** pets (upcoming / overdue) |
-| `randevu_olustur` | **writes** | Books an appointment for one of **my** pets (status Pending) |
+| `klinik_bilgisi` | reads | Clinic opening hours, services and veterinarians with their ids and working hours |
+| `uygun_saatler(serviceId, date, veterinarianId?)` | reads | Free start times for a service on a date. Without `veterinarianId` it lists **every** veterinarian who gives the service (clinic hours, service duration and existing appointments are used) |
+| `asi_takvimi(petName?, petId?)` | reads | Vaccination schedule of **my** pets (upcoming / overdue). The pet can be given by **name**, e.g. `Snow` |
+| `randevu_olustur(petId, serviceId, veterinarianId, startTime)` | **writes** | Books an appointment for one of **my** pets (status Pending). If it is not possible, the reason is returned |
 
 ### How to test with MCP Inspector
 
