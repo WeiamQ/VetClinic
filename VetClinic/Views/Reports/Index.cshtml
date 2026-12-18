@@ -1,0 +1,104 @@
+﻿@{
+    ViewData["Title"] = "Reports";
+}
+
+<h1>📊 Report by Service</h1>
+<p class="text-muted">
+    Number of appointments and revenue for every service.
+    The data comes from the REST API: <code>GET /api/reports/services</code>
+</p>
+
+@* Optional date filters (sent to the API as ?from=...&to=...) *@
+<div class="row g-2 align-items-end mb-3">
+    <div class="col-sm-4 col-md-3">
+        <label for="from" class="form-label">From</label>
+        <input type="date" id="from" class="form-control" />
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <label for="to" class="form-label">To</label>
+        <input type="date" id="to" class="form-control" />
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <button type="button" id="load" class="btn btn-primary">Show report</button>
+    </div>
+</div>
+
+<div id="error" class="alert alert-danger d-none"></div>
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Service</th>
+            <th class="text-end">Appointments</th>
+            <th class="text-end">Revenue (TL)</th>
+        </tr>
+    </thead>
+    <tbody id="rows">
+        <tr><td colspan="3" class="text-muted">Loading...</td></tr>
+    </tbody>
+    <tfoot>
+        <tr class="fw-bold">
+            <td>Total</td>
+            <td class="text-end" id="totalCount">0</td>
+            <td class="text-end" id="totalRevenue">0.00</td>
+        </tr>
+    </tfoot>
+</table>
+
+<p class="text-muted small">
+    Revenue = completed appointments only. Rejected and cancelled appointments are not counted.
+</p>
+
+@section Scripts {
+    <script>
+        // jQuery: read the report from the REST API and draw the table
+        $(function () {
+
+            function loadReport() {
+                // Only the filters that were filled in
+                var params = {};
+                if ($('#from').val()) params.from = $('#from').val();
+                if ($('#to').val()) params.to = $('#to').val();
+
+                $('#error').addClass('d-none');
+
+                // GET /api/reports/services?from=...&to=...   (the login cookie is sent automatically)
+                $.getJSON('/api/reports/services', params)
+                    .done(function (report) {
+                        var $rows = $('#rows').empty();
+                        var totalCount = 0;
+                        var totalRevenue = 0;
+
+                        if (report.length === 0) {
+                            $rows.append('<tr><td colspan="3" class="text-muted">No appointments in this period.</td></tr>');
+                        }
+
+                        // report = [ { serviceName, appointmentCount, revenue }, ... ]
+                        $.each(report, function (i, r) {
+                            totalCount += r.appointmentCount;
+                            totalRevenue += r.revenue;
+
+                            // .text() writes plain text (safe against HTML injection)
+                            $('<tr>')
+                                .append($('<td>').text(r.serviceName))
+                                .append($('<td class="text-end">').text(r.appointmentCount))
+                                .append($('<td class="text-end">').text(r.revenue.toFixed(2)))
+                                .appendTo($rows);
+                        });
+
+                        $('#totalCount').text(totalCount);
+                        $('#totalRevenue').text(totalRevenue.toFixed(2));
+                    })
+                    .fail(function (xhr) {
+                        // e.g. 400 "'from' must be before 'to'."
+                        var message = xhr.responseText || ('Error ' + xhr.status);
+                        $('#error').text(message).removeClass('d-none');
+                        $('#rows').empty();
+                    });
+            }
+
+            $('#load').on('click', loadReport);   // when the button is clicked
+            loadReport();                          // and once when the page opens
+        });
+    </script>
+}
